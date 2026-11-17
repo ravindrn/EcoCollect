@@ -27,7 +27,7 @@ type HistoryState =
 
 type FilterMode = 'all' | 'moving' | 'stopped';
 
-// ---------- Marker element factories ----------
+
 
 function makeVehicleElement(
   color: string,
@@ -88,7 +88,6 @@ function makeEndpointElement(kind: 'start' | 'end'): HTMLDivElement {
   return el;
 }
 
-// ---------- Main page ----------
 
 export function LiveMapPage() {
   const containerRef = useRef<HTMLDivElement | null>(null);

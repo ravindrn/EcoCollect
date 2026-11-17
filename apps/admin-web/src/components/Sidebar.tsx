@@ -7,9 +7,11 @@ const links: { to: string; label: string; icon: IconKey }[] = [
   { to: '/complaints', label: 'Complaints', icon: 'complaints' },
   { to: '/users', label: 'Users', icon: 'users' },
   { to: '/routes', label: 'Routes', icon: 'routes' },
+  { to: '/smart-bins', label: 'Smart Bins', icon: 'bins' },
   { to: '/announcements', label: 'Announcements', icon: 'announcements' },
   { to: '/live-map', label: 'Live Map', icon: 'map' },
 ];
+
 export function Sidebar() {
   return (
     <aside

@@ -24,6 +24,7 @@ import { schedulesRouter } from './routes/schedules.js';
 import { communityUpdatesRouter } from './routes/communityUpdates.js';
 import { uploadsDir } from './lib/uploads.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
+import { adminSmartBinsRouter } from './routes/adminSmartBins.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -60,6 +61,7 @@ export function createApp() {
   app.use('/api/v1/places', placesRouter);
   app.use('/api/v1/schedules', schedulesRouter);
   app.use('/api/v1/community-updates', communityUpdatesRouter);
+  app.use('/api/v1/admin', adminSmartBinsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

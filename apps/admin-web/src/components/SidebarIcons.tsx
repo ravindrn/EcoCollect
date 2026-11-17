@@ -86,6 +86,17 @@ export function RoutesIcon({ color = '#0F172A', size = 20 }: IconProps) {
     </svg>
   );
 }
+export function BinsIcon({ color = '#0F172A', size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <path d="M5 7h14l-1 13H6L5 7z" />
+      <line x1="3" y1="7" x2="21" y2="7" />
+      <path d="M8 4h8" />
+      <line x1="10" y1="11" x2="10" y2="17" />
+      <line x1="14" y1="11" x2="14" y2="17" />
+    </svg>
+  );
+}
 
 export const IconMap = {
   dashboard: DashboardIcon,
@@ -95,6 +106,7 @@ export const IconMap = {
   areas: AreasIcon,
   map: MapIcon,
   routes: RoutesIcon,
+  bins: BinsIcon,
 } as const;
 
 export type IconKey = keyof typeof IconMap;

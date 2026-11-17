@@ -28,6 +28,7 @@ const STATUS_BUTTONS: { key: ComplaintStatus; label: string }[] = [
   { key: 'RESOLVED', label: 'Resolved' },
   { key: 'REJECTED', label: 'Rejected' },
 ];
+
 export function ComplaintDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();

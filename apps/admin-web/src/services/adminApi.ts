@@ -544,3 +544,31 @@ export async function searchPlaces(q?: string): Promise<PlaceLite[]> {
   search.set('limit', '200');
   return api.get<PlaceLite[]>(`/places?${search.toString()}`);
 }
+
+// ---------------------------------------------------------------------------
+// Smart Bins (IoT)
+// ---------------------------------------------------------------------------
+
+export type SmartBinStatus = 'OK' | 'HALF' | 'FULL';
+
+export type AdminSmartBin = {
+  id: string;
+  binId: string;
+  name: string | null;
+  areaName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  fillLevel: number;
+  weightKg: number;
+  maxWeightKg: number;
+  status: SmartBinStatus;
+  isOffline: boolean;
+  lastSeenAt: string;
+};
+
+export async function getSmartBins(): Promise<AdminSmartBin[]> {
+  return api.get<AdminSmartBin[]>(
+    `/admin/smart-bins?_t=${Date.now()}`,
+    { auth: true },
+  );
+}

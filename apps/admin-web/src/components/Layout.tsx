@@ -8,6 +8,7 @@ const pageTitles: Record<string, string> = {
   '/complaints': 'Complaints',
   '/users': 'Users',
   '/routes': 'Routes',
+  '/smart-bins': 'Smart Bins',
   '/announcements': 'Announcements',
   '/live-map': 'Live Map',
 };

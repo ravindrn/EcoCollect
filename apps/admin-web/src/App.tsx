@@ -11,6 +11,7 @@ import { ComplaintDetailPage } from './pages/ComplaintDetailPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { RoutesPage } from './pages/RoutesPage';
 import { RouteDetailPage } from './pages/RouteDetailPage';
+import { SmartBinsPage } from './pages/SmartBinsPage';
 
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -68,6 +69,7 @@ export default function App() {
 <Route path="routes/:id" element={<RouteDetailPage />} />
 <Route path="announcements" element={<AnnouncementsPage />} />
 <Route path="live-map" element={<LiveMapPage />} />
+<Route path="smart-bins" element={<SmartBinsPage />} />
             
 <Route path="complaints/:id" element={<ComplaintDetailPage />} />
           </Route>
