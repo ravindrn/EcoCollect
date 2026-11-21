@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { View } from 'react-native'
+import { Component, useEffect, useRef, type ReactNode } from 'react'
+import { Text, View } from 'react-native'
 import MapView, { Marker, Polyline } from 'react-native-maps'
 import { useTranslation } from 'react-i18next'
 import { useAppTheme } from '@/hooks/useAppTheme'
@@ -62,31 +62,40 @@ export function TripMap({ path, driver, pickups, trail, live, height = 340 }: Tr
     )
   }, [driver.latitude, driver.longitude, live])
 
+  const region = {
+    latitude: driver.latitude,
+    longitude: driver.longitude,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  }
+  const canDraw = Number.isFinite(driver.latitude) && Number.isFinite(driver.longitude)
+
   return (
     <MapChrome live={live} onCenter={showDriver} onPickups={showPickups}>
       <View
+        collapsable={false}
         style={{
           height,
           borderRadius: theme.radii.md,
-          overflow: 'hidden',
           backgroundColor: theme.colors.primarySoft,
         }}
       >
+        {canDraw ? (
+        <MapBoundary fallback={<Text style={{ color: theme.colors.textPrimary, padding: theme.spacing.md }}>{t('mapFailed')}</Text>}>
         <MapView
           ref={mapRef}
           accessibilityLabel={t('tripTitle')}
           style={{ width: '100%', height }}
-          initialRegion={{
-            latitude: driver.latitude,
-            longitude: driver.longitude,
-            latitudeDelta: 0.05,
-            longitudeDelta: 0.05,
-          }}
+          initialRegion={region}
+          liteMode={false}
+          loadingEnabled
           onPanDrag={() => {
             followRef.current = false
           }}
         >
-          <Polyline testID="route-line" coordinates={path} strokeColor={theme.colors.secondary} strokeWidth={5} />
+          {path.length > 1 ? (
+            <Polyline testID="route-line" coordinates={path} strokeColor={theme.colors.secondary} strokeWidth={5} />
+          ) : null}
           {trail.length > 1 ? (
             <Polyline coordinates={trail} strokeColor={theme.colors.primary} strokeWidth={4} />
           ) : null}
@@ -103,21 +112,25 @@ export function TripMap({ path, driver, pickups, trail, live, height = 340 }: Tr
             coordinate={driver}
             title={t('driverLocation')}
             pinColor={theme.colors.warning}
-            anchor={{ x: 0.5, y: 0.5 }}
-          >
-            <View
-              style={{
-                width: 22,
-                height: 22,
-                borderRadius: 11,
-                backgroundColor: theme.colors.warning,
-                borderWidth: 3,
-                borderColor: '#0F172A',
-              }}
-            />
-          </Marker>
+          />
         </MapView>
+        </MapBoundary>
+        ) : (
+          <Text style={{ color: theme.colors.textPrimary, padding: theme.spacing.md }}>{t('mapFailed')}</Text>
+        )}
       </View>
     </MapChrome>
   )
+}
+
+class MapBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
 }

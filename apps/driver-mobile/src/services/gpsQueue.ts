@@ -102,7 +102,7 @@ export function watchFixes(onFix: (fix: Fix) => void, onError: (error: unknown) 
       if (error.code === error.PERMISSION_DENIED) onError(new GpsDeniedError())
       else onError(error)
     },
-    { enableHighAccuracy: true, maximumAge: 4000, timeout: 12000 },
+    { enableHighAccuracy: false, maximumAge: 15000, timeout: 20000 },
   )
   return () => navigator.geolocation.clearWatch(id)
 }

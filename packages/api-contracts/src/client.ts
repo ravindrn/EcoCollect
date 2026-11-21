@@ -1,5 +1,4 @@
-import { clearTimeout } from "node:timers"
-import { loadFixtures } from "./fixtures.ts"
+import { loadFixtures } from "./fixtures"
 export class ApiError extends Error {
     code: string
 

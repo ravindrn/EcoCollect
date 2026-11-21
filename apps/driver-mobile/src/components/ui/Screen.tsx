@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ScrollView, View } from 'react-native'
+import { Platform, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppTheme } from '@/hooks/useAppTheme'
 
@@ -16,7 +16,11 @@ export function Screen({ children, scroll = true }: Props) {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          removeClippedSubviews={Platform.OS === 'android' ? false : undefined}
+          contentContainerStyle={{ paddingBottom: bottom }}
+        >
           {children}
         </ScrollView>
       ) : (
