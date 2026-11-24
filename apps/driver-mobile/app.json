@@ -16,7 +16,7 @@
       "bundler": "metro"
     },
     "extra": {
-      "apiBaseUrl": "http://localhost:4000/api/v1"
+      "apiBaseUrl": "http://10.42.0.179:4000/api/v1"
     }
   }
 }
