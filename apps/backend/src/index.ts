@@ -7,4 +7,5 @@ const app = createApp();
 app.listen(env.PORT, () => {
   logger.info(`EcoCollect backend listening on http://localhost:${env.PORT}`);
   logger.info(`Health check: http://localhost:${env.PORT}/api/v1/health`);
+  logger.info(`LAN accessible at http://10.42.0.179:${env.PORT} (use this from Expo Go)`);
 });
