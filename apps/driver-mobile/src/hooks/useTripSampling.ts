@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Platform } from 'react-native'
 import { gpsSampleIntervalMs } from '@/config/gps'
 import { GpsDeniedError, enqueueFix, flushQueue, readCurrentFix, watchFixes } from '@/services/gpsQueue'
 import { flushRouteAlerts } from '@/services/routeAlert'
@@ -18,7 +19,7 @@ export function useTripSampling() {
       useTrip.getState().setLiveFix(fix)
       useTrip.getState().setGpsDenied(false)
       if (!enqueue) return
-      const online = typeof navigator !== 'undefined' && navigator.onLine
+      const online = isOnline()
       const count = enqueueFix(fix)
       if (online) {
         void flushQueue(true).then((left) => useTrip.getState().setQueueCount(left))
@@ -46,16 +47,36 @@ export function useTripSampling() {
     const timer = setInterval(() => {
       if (lastFix) remember(lastFix, true)
     }, gpsSampleIntervalMs)
+
     const onOnline = () => {
       void flushQueue(true).then((left) => useTrip.getState().setQueueCount(left))
       void flushRouteAlerts(true)
     }
-    if (typeof window !== 'undefined') window.addEventListener('online', onOnline)
+
+    // Web only: listen for the browser's online event
+    const canUseWindowEvents =
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      typeof window.addEventListener === 'function'
+
+    if (canUseWindowEvents) window.addEventListener('online', onOnline)
 
     return () => {
       stopWatch()
       clearInterval(timer)
-      if (typeof window !== 'undefined') window.removeEventListener('online', onOnline)
+      if (canUseWindowEvents) window.removeEventListener('online', onOnline)
     }
   }, [active])
+}
+
+/**
+ * Best-effort online check. On native (iOS/Android), navigator.onLine
+ * is not always available, so we default to `true` — flushQueue will
+ * fail gracefully and the item stays in the offline queue.
+ */
+function isOnline(): boolean {
+  if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
+    return navigator.onLine
+  }
+  return true
 }

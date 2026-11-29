@@ -1,226 +1,206 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
-import { useQuery } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
-import { TripMap } from '@/components/TripMap'
-import { Banner } from '@/components/ui/Banner'
-import { Card } from '@/components/ui/Card'
-import { EmptyState } from '@/components/ui/EmptyState'
-import { ErrorState } from '@/components/ui/ErrorState'
-import { GradientHeader } from '@/components/ui/GradientHeader'
-import { EnginePulse } from '@/components/ui/EnginePulse'
+import { useMemo } from 'react'
+import { Platform, Text, View } from 'react-native'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
+import { ActiveNavigation } from '@/components/ActiveNavigation'
 import { PrimaryButton } from '@/components/ui/PrimaryButton'
 import { Screen } from '@/components/ui/Screen'
-import { Skeleton } from '@/components/ui/Skeleton'
-import { useAppTheme } from '@/hooks/useAppTheme'
-import { fixtureActivityLog, saveActivityLog, segmentMinutes } from '@/services/activity'
-import { leavesCorridor, noteDeviation, type CorridorPoint, type DeviationAlert } from '@/services/corridor'
-import { engineOnMs, intervalsFromTrackerPower } from '@/services/engineLog'
 import { useDriverMap } from '@/hooks/useDriverMap'
-import { getMyRoute } from '@/services/myRoute'
-import { getMyProfile } from '@/services/profile'
-import { sendRouteAlert } from '@/services/routeAlert'
+import { getMyRoute, type DriverStop } from '@/services/myRoute'
 import { getMyVehicle } from '@/services/vehicle'
-import { fixtureShift } from '@/services/shiftStats'
-import { trackerPowerForEmail } from '@/services/todayRoute'
+import { markStopArrived } from '@/services/visits'
 import { useTrip } from '@/stores/trip'
+import { colors, radii, spacing, typography } from '@/theme'
+
+const EMPTY_STOPS: DriverStop[] = []
+
+type ArriveVars = { id: string; order: number }
 
 export default function TripScreen() {
-  const { t } = useTranslation()
-  const theme = useAppTheme()
-  const active = useTrip((state) => state.active)
-  const intervals = useTrip((state) => state.intervals)
-  const queueCount = useTrip((state) => state.queueCount)
-  const gpsDenied = useTrip((state) => state.gpsDenied)
-  const liveFix = useTrip((state) => state.liveFix)
-  const [routeNotice, setRouteNotice] = useState<{ tone: 'danger' | 'success'; message: string } | null>(null)
-  const alertsRef = useRef<DeviationAlert[]>([])
-  const profileQuery = useQuery({
-    queryKey: ['users', 'me'],
-    queryFn: getMyProfile,
-  })
-  const profile = profileQuery.data
-  const vehicleQuery = useQuery({
-    queryKey: ['vehicles', 'me'],
-    queryFn: getMyVehicle,
-  })
+  const router = useRouter()
+  const queryClient = useQueryClient()
+
+  const active = useTrip((s) => s.active)
+  const currentStopIndex = useTrip((s) => s.currentStopIndex)
+  const arrivedStopOrders = useTrip((s) => s.arrivedStopOrders)
+  const routeComplete = useTrip((s) => s.routeComplete)
+  const liveFix = useTrip((s) => s.liveFix)
+  const markArrived = useTrip((s) => s.markArrived)
+  const stopTrip = useTrip((s) => s.stop)
+
   const routeQuery = useQuery({ queryKey: ['routes', 'me'], queryFn: getMyRoute })
-  const tripMap = useDriverMap(routeQuery.data?.stops ?? [], vehicleQuery.data?.lastLocation ?? null)
-  const trackerIntervals = intervalsFromTrackerPower(profile ? trackerPowerForEmail(profile.email) : [])
-  const activity = fixtureActivityLog()
-  const shift = fixtureShift()
+  const vehicleQuery = useQuery({ queryKey: ['vehicles', 'me'], queryFn: getMyVehicle })
 
-  useEffect(() => {
-    saveActivityLog(fixtureActivityLog())
-  }, [])
+  const route = routeQuery.data
+  const stops = route?.stops ?? EMPTY_STOPS
 
-  const checkDeviation = useCallback((outside: boolean, point: CorridorPoint) => {
-    const next = noteDeviation(alertsRef.current, outside)
-    alertsRef.current = next.alerts
-    if (!next.status) return
-    const base = next.status === 'OUTSIDE' ? t('deviationAlert') : t('deviationBack')
-    const routeName = routeQuery.data?.routeName ?? null
-    void sendRouteAlert({
-      kind: next.status,
-      latitude: point.latitude,
-      longitude: point.longitude,
-      routeName,
-      recordedAt: new Date().toISOString(),
-    }).then((delivery) => {
-      setRouteNotice({
-        tone: next.status === 'OUTSIDE' ? 'danger' : 'success',
-        message: delivery === 'queued' ? `${base}. ${t('deviationQueued')}` : base,
-      })
-    })
-  }, [routeQuery.data?.routeName, t])
+  const sortedStops = useMemo(
+    () => [...stops].sort((a, b) => a.order - b.order),
+    [stops],
+  )
 
-  useEffect(() => {
-    if (!active || !liveFix || !tripMap || tripMap.path.length < 2) return
-    checkDeviation(leavesCorridor(liveFix, tripMap.path), liveFix)
-  }, [active, liveFix, tripMap, checkDeviation])
+  const tripMap = useDriverMap(stops, vehicleQuery.data?.lastLocation ?? null)
+
+  const arriveMutation = useMutation({
+    mutationFn: (vars: ArriveVars) => markStopArrived(vars.id),
+    onSuccess: (_data, vars) => {
+      const latestStops =
+        queryClient.getQueryData<{ stops: DriverStop[] }>(['routes', 'me'])?.stops ?? stops
+      if (latestStops.length > 0) {
+        markArrived(vars.id, vars.order, latestStops.length)
+      }
+      queryClient.invalidateQueries({ queryKey: ['visits'] })
+      queryClient.invalidateQueries({ queryKey: ['routes', 'me'] })
+    },
+  })
+
+  const nextStop = useMemo(
+    () => sortedStops.find((s) => !arrivedStopOrders.includes(s.order)) ?? null,
+    [sortedStops, arrivedStopOrders],
+  )
+
+  const origin = useMemo(
+    () => liveFix ?? tripMap?.driver ?? null,
+    [liveFix, tripMap?.driver],
+  )
+
+  const destination = useMemo(() => {
+    if (!nextStop || nextStop.latitude == null || nextStop.longitude == null) return null
+    return { latitude: nextStop.latitude, longitude: nextStop.longitude }
+  }, [nextStop])
+
+  const handleArrived = () => {
+    if (!nextStop) return
+    arriveMutation.mutate({ id: nextStop.id, order: nextStop.order })
+  }
+
+  if (Platform.OS === 'web') {
+    return (
+      <Screen scroll>
+        <View style={{ padding: spacing.lg }}>
+          <Text style={{ ...typography.heading, color: colors.textPrimary }}>
+            Navigation is mobile only
+          </Text>
+          <Text style={{ ...typography.body, color: colors.textSecondary, marginTop: spacing.sm }}>
+            Open this screen on the Android build to use turn-by-turn guidance.
+          </Text>
+          <PrimaryButton
+            label="Back to Home"
+            onPress={() => router.replace('/(app)')}
+            style={{ marginTop: spacing.lg }}
+          />
+        </View>
+      </Screen>
+    )
+  }
+
+  if (!active) {
+    return (
+      <Screen scroll>
+        <View style={{ padding: spacing.lg, alignItems: 'center' }}>
+          <Text style={{ ...typography.heading, color: colors.textPrimary }}>Trip not started</Text>
+          <Text style={{ ...typography.body, color: colors.textSecondary, marginTop: spacing.sm, textAlign: 'center' }}>
+            Start a trip from the home screen to begin navigation.
+          </Text>
+          <PrimaryButton
+            label="Back to Home"
+            onPress={() => router.replace('/(app)')}
+            style={{ marginTop: spacing.lg }}
+          />
+        </View>
+      </Screen>
+    )
+  }
+
+  if (routeComplete) {
+    return (
+      <Screen scroll>
+        <View style={{ padding: spacing.lg, alignItems: 'center', marginTop: spacing.xl }}>
+          <Text style={{ fontSize: 56 }}>✅</Text>
+          <Text style={{ ...typography.heading, color: colors.textPrimary, marginTop: spacing.md }}>
+            Route Complete
+          </Text>
+          <Text style={{ ...typography.body, color: colors.textSecondary, marginTop: spacing.sm, textAlign: 'center' }}>
+            All {stops.length} stops served today. Well done.
+          </Text>
+          <PrimaryButton
+            label="End Trip"
+            onPress={() => {
+              stopTrip()
+              router.replace('/(app)')
+            }}
+            style={{ marginTop: spacing.lg }}
+          />
+        </View>
+      </Screen>
+    )
+  }
+
+  if (!origin || !destination) {
+    return (
+      <Screen scroll>
+        <View style={{ padding: spacing.lg }}>
+          <Text style={{ ...typography.body, color: colors.textSecondary }}>
+            Waiting for GPS and stop data…
+          </Text>
+        </View>
+      </Screen>
+    )
+  }
 
   return (
-    <Screen>
-      <GradientHeader title={t('tripTitle')} back />
-      {routeNotice ? (
-        <Card>
-          <Banner tone={routeNotice.tone} message={routeNotice.message} />
-          <PrimaryButton
-            label={t('deviationDismiss')}
-            onPress={() => setRouteNotice(null)}
-            style={{ marginTop: theme.spacing.md }}
-          />
-        </Card>
-      ) : null}
-      <Card>
-        {profileQuery.isPending ? <Skeleton label={t('routeLoading')} lines={2} /> : null}
-        {profileQuery.isError ? <ErrorState error={profileQuery.error} onRetry={() => void profileQuery.refetch()} /> : null}
-        {tripMap ? (
-          <View>
-            <Text style={{ color: theme.colors.textPrimary, ...theme.typography.caption }}>{t('plannedRoute')}</Text>
-            <Text style={{ color: theme.colors.textPrimary, ...theme.typography.label, marginBottom: theme.spacing.sm }}>
-              {t('latestPoint')}
-            </Text>
-            {tripMap.routePending ? <Skeleton label={t('mapLoading')} lines={2} /> : null}
-            {tripMap.routeError ? (
-              <View style={{ marginTop: theme.spacing.md }}>
-                <Banner tone="danger" message={t('mapRoadFailed')} />
-                <PrimaryButton label={t('queueRetry')} onPress={tripMap.retryRoute} style={{ marginTop: theme.spacing.md }} />
-              </View>
-            ) : null}
-            {!tripMap.routePending && !tripMap.routeError ? (
-              <TripMap
-                path={tripMap.path}
-                driver={tripMap.driver}
-                pickups={tripMap.pickups}
-                trail={tripMap.trail}
-                live={tripMap.live}
-              />
-            ) : null}
-          </View>
-        ) : null}
-        {profileQuery.isSuccess && !tripMap ? <EmptyState title={t('routeEmpty')} /> : null}
-        {gpsDenied ? <Banner tone="danger" message={t('gpsDenied')} /> : null}
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.bodyStrong, marginTop: theme.spacing.sm }}>
-          {t('gpsQueued')}: {queueCount}
-        </Text>
-        <PrimaryButton
-          label={active ? t('tripStop') : t('tripStart')}
-          onPress={() => (active ? useTrip.getState().stop() : useTrip.getState().start())}
-          style={{ marginTop: theme.spacing.lg }}
-        />
-      </Card>
-      <Card delay={70}>
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.heading }}>{t('engineLog')}</Text>
-        <EnginePulse
-          on={intervals.some((interval) => interval.endedAt === null)}
-          label={intervals.some((interval) => interval.endedAt === null) ? t('engineOnAction') : t('engineOffAction')}
-        />
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton label={t('engineOnAction')} onPress={() => useTrip.getState().turnEngineOn()} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton label={t('engineOffAction')} onPress={() => useTrip.getState().turnEngineOff()} />
-          </View>
-        </View>
-        {intervals.map((interval) => (
-          <Text key={`driver-${interval.startedAt}`} style={{ color: theme.colors.textPrimary, ...theme.typography.body, marginTop: theme.spacing.sm }}>
-            {clock(interval.startedAt)}–{interval.endedAt === null ? t('engineOpen') : clock(interval.endedAt)}
-          </Text>
-        ))}
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.bodyStrong, marginTop: theme.spacing.md }}>
-          {t('engineTotal')}: {engineOnMs(intervals)} {t('unitMs')}
-        </Text>
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.caption, marginTop: theme.spacing.lg }}>
-          {t('engineSource')}
-        </Text>
-        {trackerIntervals.map((interval) => (
-          <Text key={`tracker-${interval.startedAt}`} style={{ color: theme.colors.textPrimary, ...theme.typography.body, marginTop: theme.spacing.sm }}>
-            {clock(interval.startedAt)}–{interval.endedAt === null ? t('engineOpen') : clock(interval.endedAt)}
-          </Text>
-        ))}
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.body, marginTop: theme.spacing.sm }}>
-          {t('engineTotal')}: {engineOnMs(trackerIntervals)} {t('unitMs')}
-        </Text>
-      </Card>
-      <Card delay={120}>
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.heading }}>
-          {t('distanceLabel')}: {shift.distanceKm.toFixed(1)} {t('unitKm')}
-        </Text>
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.bodyStrong, marginTop: theme.spacing.sm }}>
-          {t('speedLabel')}: {shift.currentSpeedKmh} {t('unitSpeed')}
-        </Text>
-        {shift.samples.map((sample) => (
-          <View
-            key={`${sample.latitude}-${sample.speedKmh}`}
-            style={{
-              marginTop: theme.spacing.sm,
-              borderRadius: theme.radii.sm,
-              paddingHorizontal: sample.overspeed ? theme.spacing.md : 0,
-              paddingVertical: sample.overspeed ? theme.spacing.sm : 0,
-              backgroundColor: sample.overspeed ? theme.colors.warning : 'transparent',
-            }}
-          >
-            <Text style={{ color: sample.overspeed ? theme.colors.onWarning : theme.colors.textPrimary, ...theme.typography.body }}>
-              {sample.speedKmh} {t('unitSpeed')}{sample.overspeed ? ` ${t('overspeed')}` : ''}
-            </Text>
-          </View>
-        ))}
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.bodyStrong, marginTop: theme.spacing.md }}>
-          {t('fuelLabel')}: {shift.fuelLiters.toFixed(1)} {t('unitLiter')} {t('fuelEstimate')}
-        </Text>
-      </Card>
-      <Card delay={170}>
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.heading }}>{t('activityTitle')}</Text>
-        {activity.map((segment) => {
-          const idle = segment.kind === 'IDLE'
-          const label = segment.kind === 'MOVING' ? t('activityMoving') : idle ? t('activityIdle') : t('activityStop')
-          return (
-            <View
-              key={segment.id}
-              style={{
-                marginTop: theme.spacing.sm,
-                borderRadius: theme.radii.sm,
-                paddingHorizontal: idle ? theme.spacing.md : 0,
-                paddingVertical: idle ? theme.spacing.sm : 0,
-                backgroundColor: idle ? theme.colors.warning : 'transparent',
-              }}
-            >
-              <Text style={{ color: idle ? theme.colors.onWarning : theme.colors.textPrimary, ...theme.typography.body }}>
-                {label} {(segment.endedAt - segment.startedAt) / 60000} {t('engineMinutes')}
-              </Text>
-            </View>
-          )
-        })}
-        <Text style={{ color: theme.colors.textPrimary, ...theme.typography.bodyStrong, marginTop: theme.spacing.md }}>
-          {segmentMinutes(activity)} {t('engineMinutes')}
-        </Text>
-      </Card>
-    </Screen>
-  )
-}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ActiveNavigation
+        key={`stop-${nextStop?.order ?? currentStopIndex}`}
+        origin={origin}
+        destination={destination}
+        simulate={false}
+      />
 
-function clock(ms: number) {
-  return new Date(ms).toISOString().slice(11, 16)
+      <View
+        style={{
+          position: 'absolute',
+          left: spacing.md,
+          right: spacing.md,
+          bottom: spacing.lg,
+          backgroundColor: colors.card,
+          borderRadius: radii.lg,
+          padding: spacing.lg,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.15,
+          shadowRadius: 16,
+          elevation: 10,
+        }}
+      >
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ ...typography.caption, color: colors.primary, fontWeight: '700' }}>
+            STOP {Math.min(arrivedStopOrders.length + 1, stops.length)} OF {stops.length}
+          </Text>
+          {route?.routeName ? (
+            <Text style={{ ...typography.caption, color: colors.textSecondary }}>
+              {route.routeName}
+            </Text>
+          ) : null}
+        </View>
+
+        <Text
+          style={{ ...typography.heading, color: colors.textPrimary, marginTop: spacing.xs }}
+          numberOfLines={2}
+        >
+          {nextStop?.name ?? 'Next stop'}
+        </Text>
+
+        <Text style={{ ...typography.body, color: colors.textSecondary, marginTop: spacing.xs }}>
+          {origin.latitude.toFixed(5)}, {origin.longitude.toFixed(5)}
+        </Text>
+
+        <PrimaryButton
+          label={arriveMutation.isPending ? 'Saving…' : 'Arrived at Stop'}
+          onPress={handleArrived}
+          style={{ marginTop: spacing.md }}
+        />
+      </View>
+    </View>
+  )
 }

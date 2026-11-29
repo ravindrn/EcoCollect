@@ -1,1 +1,2 @@
-export const gpsSampleIntervalMs = 15000
+// 5 seconds — good balance between real-time feel and battery life
+export const gpsSampleIntervalMs = 5000

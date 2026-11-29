@@ -22,11 +22,24 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
     },
     "extra": {
-  "apiBaseUrl": "http://localhost:4000/api/v1"
-  
-}
+      "apiBaseUrl": "http://192.168.1.5:4000/api/v1",
+      "apiBaseUrlWeb": "http://localhost:4000/api/v1"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-status-bar",
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyB5pO_amMv74OfQ3FG8UdFxjQifOyR3dFU",
+          "iosGoogleMapsApiKey": "AIzaSyB5pO_amMv74OfQ3FG8UdFxjQifOyR3dFU"
+        }
+      ]
+    ]
   }
 }

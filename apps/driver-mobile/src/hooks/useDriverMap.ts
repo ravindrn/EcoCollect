@@ -6,25 +6,33 @@ import { roadGeometry } from '@/services/roadRoute'
 import type { PickupStop } from '@/services/todayRoute'
 import { useTrip } from '@/stores/trip'
 
+type MapPoint = { latitude: number; longitude: number }
+
 export function useDriverMap(
   stops: DriverStop[],
-  vehiclePoint?: { latitude: number; longitude: number } | null,
+  vehiclePoint?: MapPoint | null,
 ) {
   const liveFix = useTrip((state) => state.liveFix)
   const trail = useTrip((state) => state.trail)
   const active = useTrip((state) => state.active)
+
   const points = useMemo(
     () =>
       stops
         .filter((stop) => stop.latitude != null && stop.longitude != null)
         .sort((left, right) => left.order - right.order)
-        .map((stop) => ({
+        .map<MapPoint>((stop) => ({
           latitude: stop.latitude as number,
           longitude: stop.longitude as number,
         })),
     [stops],
   )
-  const anchorKey = points.map((point) => `${point.longitude},${point.latitude}`).join(';')
+
+  const anchorKey = useMemo(
+    () => points.map((p) => `${p.longitude},${p.latitude}`).join(';'),
+    [points],
+  )
+
   const roadQuery = useQuery({
     queryKey: ['road-route', anchorKey],
     enabled: points.length > 1,
@@ -33,10 +41,18 @@ export function useDriverMap(
   })
   const roadPath = roadQuery.data
 
+  const queuedRaw = latestQueuedPoint()
+  const queued = useMemo(
+    () => queuedRaw,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queuedRaw?.latitude, queuedRaw?.longitude],
+  )
+
   return useMemo(() => {
     if (stops.length === 0 && !vehiclePoint) return null
-    const queued = latestQueuedPoint()
-    const path = points.length > 1 ? (roadPath ?? points) : []
+
+    const path: MapPoint[] = points.length > 1 ? (roadPath ?? points) : []
+
     const pickups: PickupStop[] = stops
       .filter((stop) => stop.latitude != null && stop.longitude != null)
       .sort((left, right) => left.order - right.order)
@@ -46,8 +62,10 @@ export function useDriverMap(
         latitude: stop.latitude as number,
         longitude: stop.longitude as number,
       }))
+
     const driver = liveFix ?? queued ?? vehiclePoint ?? path[0] ?? pickups[0]
     if (!driver) return null
+
     return {
       path,
       pickups,
@@ -61,7 +79,8 @@ export function useDriverMap(
   }, [
     active,
     liveFix,
-    points.length,
+    points,
+    queued,
     roadPath,
     roadQuery.isError,
     roadQuery.isPending,

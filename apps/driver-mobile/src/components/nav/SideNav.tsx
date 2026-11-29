@@ -15,9 +15,9 @@ const RAIL = 76
 const DRAWER = 280
 
 type Item = {
-  href: '/' | '/inbox' | '/weight' | '/queue' | '/trip' | '/pickups' | '/profile'
+  href: '/' | '/inbox' | '/weight' | '/queue' | '/trip' | '/pickups' | '/stats' | '/profile'
   label: string
-  icon: 'home' | 'inbox' | 'weight' | 'queue' | 'trip' | 'pickups' | 'profile'
+  icon: 'home' | 'inbox' | 'weight' | 'queue' | 'trip' | 'pickups' | 'stats' | 'profile'
 }
 
 export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -49,6 +49,7 @@ export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => voi
     { href: '/queue', label: t('queueTitle'), icon: 'queue' },
     { href: '/trip', label: t('tripTitle'), icon: 'trip' },
     { href: '/pickups', label: t('pickupsTitle'), icon: 'pickups' },
+    { href: '/stats', label: 'Stats', icon: 'stats' },
     { href: '/profile', label: t('profileTitle'), icon: 'profile' },
   ]
   const ink = theme.colors.textPrimary
@@ -230,6 +231,13 @@ function NavIcon({ name, color }: { name: Item['icon'] | 'out'; color: string })
           <Path d="M9 6 H15 L14 20 H10 Z" fill={color} />
           <Rect x={7} y={5} width={10} height={2.2} rx={1} fill={color} />
           <Rect x={10} y={3} width={4} height={2} rx={1} fill={color} />
+        </>
+      ) : null}
+      {name === 'stats' ? (
+        <>
+          <Rect x={5} y={13} width={3} height={6} rx={1} fill={color} />
+          <Rect x={10.5} y={9} width={3} height={10} rx={1} fill={color} />
+          <Rect x={16} y={5} width={3} height={14} rx={1} fill={color} />
         </>
       ) : null}
       {name === 'profile' ? (

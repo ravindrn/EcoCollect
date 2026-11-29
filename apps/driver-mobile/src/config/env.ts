@@ -1,12 +1,24 @@
-import Constants from 'expo-constants'
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
-type Extra = { apiBaseUrl?: string }
+type Extra = {
+  apiBaseUrl?: string;
+  apiBaseUrlWeb?: string;
+  apiBaseUrlAndroid?: string;
+};
 
-const extra = (Constants.expoConfig?.extra ?? {}) as Extra
-const apiBaseUrl = extra.apiBaseUrl
+const extra = (Constants.expoConfig?.extra ?? {}) as Extra;
 
-if (!apiBaseUrl) {
-  throw new Error('apiBaseUrl is missing from app.json extra')
+function pickBaseUrl(): string | undefined {
+  if (Platform.OS === 'web' && extra.apiBaseUrlWeb) return extra.apiBaseUrlWeb;
+  if (Platform.OS === 'android' && extra.apiBaseUrlAndroid) return extra.apiBaseUrlAndroid;
+  return extra.apiBaseUrl;
 }
 
-export const env = { apiBaseUrl }
+const apiBaseUrl = pickBaseUrl();
+
+if (!apiBaseUrl) {
+  throw new Error('apiBaseUrl is missing from app.json extra');
+}
+
+export const env = { apiBaseUrl };

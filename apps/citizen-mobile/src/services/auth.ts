@@ -9,6 +9,8 @@ export type AuthUser = {
   role: Role;
   fullName: string | null;
   areaName?: string | null;
+  areaId?: string | null;   // ← ADD THIS LINE
+
 };
 
 

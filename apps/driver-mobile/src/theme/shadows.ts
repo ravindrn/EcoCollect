@@ -1,5 +1,5 @@
 import type { ViewStyle } from 'react-native'
-import { colors, type ThemeMode } from './colors'
+import { colors } from './colors'
 
 export const elevationLevels = ['none', 'sm', 'md', 'lg'] as const
 
@@ -33,22 +33,17 @@ const none: ViewStyle = {
   elevation: 0,
 }
 
-function lift(color: string, spec: ShadowSpec, opacityScale: number): ViewStyle {
-  const opacity = Number((spec.opacity * opacityScale).toFixed(3))
+function lift(color: string, spec: ShadowSpec): ViewStyle {
   return {
-    boxShadow: `0px ${spec.offsetY}px ${spec.radius}px ${hexToRgba(color, opacity)}`,
+    boxShadow: `0px ${spec.offsetY}px ${spec.radius}px ${hexToRgba(color, spec.opacity)}`,
     elevation: spec.elevation,
   }
 }
 
-export function shadows(mode: ThemeMode): ThemeShadows {
-  const color = mode === 'light' ? colors.light.textPrimary : colors.dark.textPrimary
-  const opacityScale = mode === 'light' ? 1 : 1.25
-
-  return {
-    none,
-    sm: lift(color, specs.sm, opacityScale),
-    md: lift(color, specs.md, opacityScale),
-    lg: lift(color, specs.lg, opacityScale),
-  }
+// Single light-mode shadow set. Dark mode was removed.
+export const shadows: ThemeShadows = {
+  none,
+  sm: lift(colors.textPrimary, specs.sm),
+  md: lift(colors.textPrimary, specs.md),
+  lg: lift(colors.textPrimary, specs.lg),
 }

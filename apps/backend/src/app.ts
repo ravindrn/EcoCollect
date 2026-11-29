@@ -23,6 +23,8 @@ import { placesRouter } from './routes/places.js';
 import { schedulesRouter } from './routes/schedules.js';
 import { adminRoutesRouter } from './routes/adminRoutes.js';
 import { driverRoutesRouter } from "./routes/driverRoutes.js";
+import { areaLiveRouter } from './routes/areaLive.js';
+import { notificationsRouter } from './routes/notifications.js';
 
 export function createApp() {
   const app = express();
@@ -61,6 +63,10 @@ app.use('/api/v1/admin/areas', areasAdminRouter);
 app.use('/api/v1/places', placesRouter);
 app.use('/api/v1/schedules', schedulesRouter);
 app.use('/api/v1/admin', adminRoutesRouter);
+app.use('/api/v1/areas', areaLiveRouter); 
+app.use('/api/v1/notifications', notificationsRouter);
+  
+
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -52,12 +52,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const me = await getMe();
         if (!cancelled) {
           setUser({
-            id: me.id,
-            email: me.email,
-            role: me.role,
-            fullName: me.profile?.fullName ?? null,
-            areaName: me.profile?.area?.name ?? null,
-          });
+  id: me.id,
+  email: me.email,
+  role: me.role,
+  fullName: me.profile?.fullName ?? null,
+  areaName: me.profile?.area?.name ?? null,
+  areaId: me.profile?.area?.id ?? null,   // ← ADD THIS LINE
+});
         }
       } catch {
         await clearToken();
@@ -84,12 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const me = await getMe();
 
     setUser({
-      id: me.id,
-      email: me.email,
-      role: me.role,
-      fullName: me.profile?.fullName ?? null,
-      areaName: me.profile?.area?.name ?? null,
-    });
+  id: me.id,
+  email: me.email,
+  role: me.role,
+  fullName: me.profile?.fullName ?? null,
+  areaName: me.profile?.area?.name ?? null,
+  areaId: me.profile?.area?.id ?? null,   // ← ADD THIS LINE
+});
   }, []);
 
   const signIn = useCallback(
