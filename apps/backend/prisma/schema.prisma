@@ -7,7 +7,260 @@ datasource db {
   provider = "postgresql"
 }
 
-// Enums
+model User {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  email                  String                  @unique
+  passwordHash           String                  @map("password_hash")
+  expoPushToken          String?                 @map("expo_push_token")
+  role                   Role                    @default(CITIZEN)
+  isActive               Boolean                 @default(true) @map("is_active")
+  createdAt              DateTime                @default(now()) @map("created_at")
+  updatedAt              DateTime                @updatedAt @map("updated_at")
+  citizenProfile         CitizenProfile?
+  communityComments      CommunityComment[]
+  communityReactions     CommunityReaction[]
+  communityUpdates       CommunityUpdate[]
+  complaints             Complaint[]
+  notificationPreference NotificationPreference?
+  vehicles               Vehicle[]
+
+  @@index([role])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model NotificationPreference {
+  id                     String   @id @default(uuid()) @db.Uuid
+  userId                 String   @unique @map("user_id") @db.Uuid
+  pushEnabled            Boolean  @default(true) @map("push_enabled")
+  importantAnnouncements Boolean  @default(true) @map("important_announcements")
+  urgentAnnouncements    Boolean  @default(true) @map("urgent_announcements")
+  collectionReminders    Boolean  @default(true) @map("collection_reminders")
+  complaintUpdates       Boolean  @default(true) @map("complaint_updates")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model CitizenProfile {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @map("user_id") @db.Uuid
+  fullName        String   @map("full_name")
+  phone           String?
+  address         String?
+  wardDivision    String?  @map("ward_division")
+  profileImageUrl String?  @map("profile_image_url")
+  areaId          String?  @map("area_id") @db.Uuid
+  placeId         String?  @map("place_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  area            Area?    @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  place           Place?   @relation(fields: [placeId], references: [id])
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([wardDivision])
+  @@index([areaId])
+  @@index([placeId])
+  @@map("citizen_profiles")
+}
+
+model HealthCheck {
+  id        String   @id @default(uuid())
+  checkedAt DateTime @default(now())
+
+  @@map("health_checks")
+}
+
+model Area {
+  id                  String               @id @default(uuid()) @db.Uuid
+  name                String               @unique
+  vehicle             String?
+  driver              String?
+  workers             String?
+  color               String?
+  isActive            Boolean              @default(true) @map("is_active")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  citizenProfiles     CitizenProfile[]
+  collectionSchedules CollectionSchedule[]
+  communityUpdates    CommunityUpdate[]
+  places              Place[]
+  routeSchedules      RouteSchedule[]
+
+  @@map("areas")
+}
+
+model CommunityUpdate {
+  id        String              @id @default(uuid()) @db.Uuid
+  content   String
+  userId    String              @map("user_id") @db.Uuid
+  areaId    String              @map("area_id") @db.Uuid
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+  comments  CommunityComment[]
+  reactions CommunityReaction[]
+  area      Area                @relation(fields: [areaId], references: [id])
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([areaId, createdAt])
+  @@index([userId, createdAt])
+  @@map("community_updates")
+}
+
+model CommunityReaction {
+  id        String          @id @default(uuid()) @db.Uuid
+  updateId  String          @map("update_id") @db.Uuid
+  userId    String          @map("user_id") @db.Uuid
+  createdAt DateTime        @default(now()) @map("created_at")
+  update    CommunityUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([updateId, userId])
+  @@index([userId])
+  @@map("community_reactions")
+}
+
+model CommunityComment {
+  id        String          @id @default(uuid()) @db.Uuid
+  content   String
+  updateId  String          @map("update_id") @db.Uuid
+  userId    String          @map("user_id") @db.Uuid
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+  update    CommunityUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([updateId, createdAt])
+  @@index([userId])
+  @@map("community_comments")
+}
+
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  priority    AnnouncementPriority @default(NORMAL)
+  status      AnnouncementStatus   @default(DRAFT)
+  publishedAt DateTime?            @map("published_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  @@index([status, publishedAt])
+  @@map("announcements")
+}
+
+model Complaint {
+  id          String          @id @default(uuid()) @db.Uuid
+  category    String
+  title       String          @db.VarChar(100)
+  description String
+  isAnonymous Boolean         @default(false) @map("is_anonymous")
+  status      ComplaintStatus @default(PENDING)
+  userId      String?         @map("user_id") @db.Uuid
+  latitude    Float?
+  longitude   Float?
+  photoUrl    String?         @map("photo_url")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  user        User?           @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([category])
+  @@map("complaints")
+}
+
+model Vehicle {
+  id          String            @id @default(uuid()) @db.Uuid
+  plateNumber String            @unique @map("plate_number")
+  name        String?
+  driverId    String?           @map("driver_id") @db.Uuid
+  isActive    Boolean           @default(true) @map("is_active")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  locations   VehicleLocation[]
+  driver      User?             @relation(fields: [driverId], references: [id])
+
+  @@index([isActive])
+  @@map("vehicles")
+}
+
+model VehicleLocation {
+  id         String   @id @default(uuid()) @db.Uuid
+  vehicleId  String   @map("vehicle_id") @db.Uuid
+  latitude   Float
+  longitude  Float
+  speed      Float?
+  heading    Float?
+  recordedAt DateTime @default(now()) @map("recorded_at")
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, recordedAt])
+  @@map("vehicle_locations")
+}
+
+model CollectionSchedule {
+  id        String   @id @default(uuid()) @db.Uuid
+  areaId    String   @map("area_id") @db.Uuid
+  dayOfWeek Int      @map("day_of_week")
+  startTime String   @map("start_time")
+  vehicle   String?
+  driver    String?
+  workers   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  area      Area     @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@index([areaId, dayOfWeek])
+  @@map("collection_schedules")
+}
+
+model RouteSchedule {
+  id        String      @id @default(uuid()) @db.Uuid
+  areaId    String      @map("area_id") @db.Uuid
+  dayOfWeek Int         @map("day_of_week")
+  startTime String      @map("start_time")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  area      Area        @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  stops     RouteStop[]
+
+  @@unique([areaId, dayOfWeek])
+  @@index([areaId])
+  @@map("route_schedules")
+}
+
+model RouteStop {
+  id         String        @id @default(uuid()) @db.Uuid
+  scheduleId String        @map("schedule_id") @db.Uuid
+  placeId    String        @map("place_id") @db.Uuid
+  order      Int
+  createdAt  DateTime      @default(now()) @map("created_at")
+  place      Place         @relation(fields: [placeId], references: [id])
+  schedule   RouteSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduleId, order])
+  @@unique([scheduleId, placeId])
+  @@index([scheduleId, order])
+  @@map("route_stops")
+}
+
+model Place {
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String           @unique
+  areaId          String           @map("area_id") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  citizenProfiles CitizenProfile[]
+  area            Area             @relation(fields: [areaId], references: [id])
+  routeStops      RouteStop[]
+
+  @@index([areaId])
+  @@index([name])
+  @@map("places")
+}
 
 enum Role {
   CITIZEN
@@ -32,310 +285,4 @@ enum ComplaintStatus {
   IN_PROGRESS
   RESOLVED
   REJECTED
-}
-
-// ---------------------------------------------------------------------------
-// User & CitizenProfile
-// ---------------------------------------------------------------------------
-
-model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  expoPushToken String? @map("expo_push_token")
-  role         Role     @default(CITIZEN)
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-
-  citizenProfile     CitizenProfile?
-  notificationPreference NotificationPreference?
-  vehicles           Vehicle[]
-  complaints         Complaint[]
-  communityUpdates   CommunityUpdate[]
-  communityReactions CommunityReaction[]
-  communityComments  CommunityComment[]
-
-  @@index([role])
-  @@index([createdAt])
-  @@map("users")
-}
-
-model NotificationPreference {
-  id                     String   @id @default(uuid()) @db.Uuid
-  userId                 String   @unique @map("user_id") @db.Uuid
-
-  pushEnabled            Boolean  @default(true) @map("push_enabled")
-  importantAnnouncements Boolean @default(true) @map("important_announcements")
-  urgentAnnouncements    Boolean  @default(true) @map("urgent_announcements")
-  collectionReminders    Boolean  @default(true) @map("collection_reminders")
-  complaintUpdates       Boolean  @default(true) @map("complaint_updates")
-
-  createdAt              DateTime @default(now()) @map("created_at")
-  updatedAt              DateTime @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("notification_preferences")
-}
-
-model CitizenProfile {
-  id           String   @id @default(uuid()) @db.Uuid
-  userId       String   @unique @map("user_id") @db.Uuid
-  fullName     String   @map("full_name")
-  phone        String?
-  address      String?
-  wardDivision String?  @map("ward_division")
-  profileImageUrl String? @map("profile_image_url")
-  areaId       String?  @map("area_id") @db.Uuid
-  area         Area?    @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  placeId      String?  @map("place_id") @db.Uuid
-  place        Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([wardDivision])
-  @@index([areaId])
-  @@index([placeId])
-  @@map("citizen_profiles")
-}
-
-model HealthCheck {
-  id        String   @id @default(uuid())
-  checkedAt DateTime @default(now())
-
-  @@map("health_checks")
-}
-
-model Area {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @unique
-  vehicle   String?
-  driver    String?
-  workers   String?
-  color     String?
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  citizenProfiles     CitizenProfile[]
-  communityUpdates    CommunityUpdate[]
-  places              Place[]
-  collectionSchedules CollectionSchedule[]
-  routeSchedules      RouteSchedule[]
-
-  @@map("areas")
-}
-
-// ---------------------------------------------------------------------------
-// Community
-// ---------------------------------------------------------------------------
-
-model CommunityUpdate {
-  id        String   @id @default(uuid()) @db.Uuid
-  content   String   @db.Text
-  userId    String   @map("user_id") @db.Uuid
-  areaId    String   @map("area_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  area      Area                @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  reactions CommunityReaction[]
-  comments  CommunityComment[]
-
-  @@index([areaId, createdAt])
-  @@index([userId, createdAt])
-  @@map("community_updates")
-}
-
-model CommunityReaction {
-  id        String   @id @default(uuid()) @db.Uuid
-  updateId  String   @map("update_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at")
-
-  update CommunityUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
-  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([updateId, userId])
-  @@index([userId])
-  @@map("community_reactions")
-}
-
-model CommunityComment {
-  id        String   @id @default(uuid()) @db.Uuid
-  content   String   @db.Text
-  updateId  String   @map("update_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  update CommunityUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
-  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([updateId, createdAt])
-  @@index([userId])
-  @@map("community_comments")
-}
-
-// ---------------------------------------------------------------------------
-// Announcements
-// ---------------------------------------------------------------------------
-
-model Announcement {
-  id          String               @id @default(uuid()) @db.Uuid
-  title       String
-  description String               @db.Text
-  priority    AnnouncementPriority @default(NORMAL)
-  status      AnnouncementStatus   @default(DRAFT)
-  publishedAt DateTime?            @map("published_at")
-  createdAt   DateTime             @default(now()) @map("created_at")
-  updatedAt   DateTime             @updatedAt @map("updated_at")
-
-  @@index([status, publishedAt])
-  @@map("announcements")
-}
-
-// ---------------------------------------------------------------------------
-// Complaints
-// ---------------------------------------------------------------------------
-
-model Complaint {
-  id          String @id @default(uuid()) @db.Uuid
-  category    String
-  title       String @db.VarChar(100)
-  description String @db.Text
-
-  isAnonymous Boolean         @default(false) @map("is_anonymous")
-  status      ComplaintStatus @default(PENDING)
-
-  userId String? @map("user_id") @db.Uuid
-  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  latitude  Float?
-  longitude Float?
-  photoUrl  String? @map("photo_url")
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([userId, createdAt])
-  @@index([status, createdAt])
-  @@index([category])
-  @@map("complaints")
-}
-
-// ---------------------------------------------------------------------------
-// Vehicles
-// ---------------------------------------------------------------------------
-
-model Vehicle {
-  id          String   @id @default(uuid()) @db.Uuid
-  plateNumber String   @unique @map("plate_number")
-  name        String?
-  driverId    String?  @map("driver_id") @db.Uuid
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  driver    User?             @relation(fields: [driverId], references: [id], onDelete: SetNull)
-  locations VehicleLocation[]
-
-  @@index([isActive])
-  @@map("vehicles")
-}
-
-model VehicleLocation {
-  id         String   @id @default(uuid()) @db.Uuid
-  vehicleId  String   @map("vehicle_id") @db.Uuid
-  latitude   Float
-  longitude  Float
-  speed      Float?
-  heading    Float?
-  recordedAt DateTime @default(now()) @map("recorded_at")
-
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-
-  @@index([vehicleId, recordedAt])
-  @@map("vehicle_locations")
-}
-
-// ---------------------------------------------------------------------------
-// Places (roads, junctions, landmarks within each route)
-// ---------------------------------------------------------------------------
-
-
-
-
-// ---------------------------------------------------------------------------
-// Collection Schedules
-// ---------------------------------------------------------------------------
-
-model CollectionSchedule {
-  id        String   @id @default(uuid()) @db.Uuid
-  areaId    String   @map("area_id") @db.Uuid
-  area      Area     @relation(fields: [areaId], references: [id], onDelete: Cascade)
-  dayOfWeek Int      @map("day_of_week")  // 0=Sunday, 1=Monday, ..., 6=Saturday
-  startTime String   @map("start_time")   // "05:00"
-  vehicle   String?                            // "RI 3117 Tractor"
-  driver    String?                            // "Mr. Sujith"
-  workers   String?                            // "Mr. E.G. Suranga, Mr. N.W.A. Ruwan"
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([areaId, dayOfWeek])
-  @@map("collection_schedules")
-}
-
-// ---------------------------------------------------------------------------
-// Route Schedules & Stops (per-day routes)
-// ---------------------------------------------------------------------------
-
-model RouteSchedule {
-  id        String   @id @default(uuid()) @db.Uuid
-  areaId    String   @map("area_id") @db.Uuid
-  area      Area     @relation(fields: [areaId], references: [id], onDelete: Cascade)
-  dayOfWeek Int      @map("day_of_week") // 1=Mon, ..., 6=Sat
-  startTime String   @map("start_time")  // "05:00"
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  stops RouteStop[]
-
-  @@unique([areaId, dayOfWeek])
-  @@index([areaId])
-  @@map("route_schedules")
-}
-
-model RouteStop {
-  id         String        @id @default(uuid()) @db.Uuid
-  scheduleId String        @map("schedule_id") @db.Uuid
-  schedule   RouteSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
-  placeId    String        @map("place_id") @db.Uuid
-  place      Place         @relation(fields: [placeId], references: [id], onDelete: Restrict)
-  order      Int
-  createdAt  DateTime      @default(now()) @map("created_at")
-
-  @@unique([scheduleId, order])
-  @@unique([scheduleId, placeId])
-  @@index([scheduleId, order])
-  @@map("route_stops")
-}
-
-model Place {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @unique
-  areaId    String   @map("area_id") @db.Uuid
-  area      Area     @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  citizenProfiles CitizenProfile[]
-  routeStops      RouteStop[]      // ← must be present
-
-  @@index([areaId])
-  @@index([name])
-  @@map("places")
 }

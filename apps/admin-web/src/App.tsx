@@ -11,6 +11,7 @@ import { ComplaintDetailPage } from './pages/ComplaintDetailPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { RoutesPage } from './pages/RoutesPage';
 import { RouteDetailPage } from './pages/RouteDetailPage';
+import WastePrediction from './pages/WastePrediction';
 
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -41,7 +42,7 @@ function Placeholder({ title }: { title: string }) {
       }}
     >
       <h2 style={{ color: colors.textPrimary, margin: 0 }}>{title}</h2>
-      <p style={{ marginTop: 8 }}>Coming soon — this section is under construction.</p>
+      <Route path="waste-prediction" element={<WastePrediction />} />
     </div>
   );
 }
@@ -57,6 +58,7 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Layout />
+                
               </ProtectedRoute>
             }
           >
@@ -68,7 +70,7 @@ export default function App() {
 <Route path="routes/:id" element={<RouteDetailPage />} />
 <Route path="announcements" element={<AnnouncementsPage />} />
 <Route path="live-map" element={<LiveMapPage />} />
-            
+ <Route path="/waste-prediction" element={<WastePrediction />} />           
 <Route path="complaints/:id" element={<ComplaintDetailPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
