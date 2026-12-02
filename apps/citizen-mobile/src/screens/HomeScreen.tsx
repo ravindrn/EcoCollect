@@ -9,6 +9,7 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from "react-native";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { AppHeader } from "../components/AppHeader";
@@ -17,6 +18,7 @@ import { colors } from "../theme/colors";
 import { useEffect, useState } from "react";
 import { api } from "../services/http";
 import { getMySchedule, type MySchedule } from "../services/auth";
+import { getProfileImageUri } from "../services/profileService";
 
 type Announcement = {
   id: string;
@@ -332,7 +334,10 @@ export function HomeScreen() {
       );
     } catch (error) {
       console.error("Failed to post comment:", error);
-      Alert.alert("Unable to post", "Please check your connection and try again.");
+      Alert.alert(
+        "Unable to post",
+        "Please check your connection and try again.",
+      );
     } finally {
       setPostingComment(false);
     }
@@ -417,6 +422,8 @@ export function HomeScreen() {
     }
   };
 
+  const profileImage = getProfileImageUri(user?.profileImageUrl);
+
   return (
     <ScreenContainer>
       <ScrollView
@@ -431,9 +438,17 @@ export function HomeScreen() {
           <View className="flex-row items-center gap-4">
             <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-emerald-100 p-1">
               <View className="h-full w-full items-center justify-center rounded-full bg-emerald-600">
-                <Text className="text-[28px] font-extrabold text-white">
-                  {initial}
-                </Text>
+                {profileImage ? (
+                  <Image
+                    source={{ uri: profileImage }}
+                    className="h-full w-full rounded-full"
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text className="text-xl font-extrabold text-emerald-700">
+                    {initial}
+                  </Text>
+                )}
               </View>
             </View>
             <View className="flex-1">
@@ -450,7 +465,9 @@ export function HomeScreen() {
                 <View className="flex-row items-center gap-1 rounded-full border border-emerald-200 bg-white px-2.5 py-1">
                   <Text className="text-xs">📍</Text>
                   <Text className="text-xs font-semibold text-emerald-700">
-                    {schedule?.placeName ?? user?.areaName ?? "Area not selected"}
+                    {schedule?.placeName ??
+                      user?.areaName ??
+                      "Area not selected"}
                   </Text>
                 </View>
               </View>
@@ -601,7 +618,10 @@ export function HomeScreen() {
           </View>
 
           {loadingAnnouncements ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
+            <ActivityIndicator
+              color={colors.primary}
+              style={{ marginTop: 20 }}
+            />
           ) : announcementError ? (
             <View className="items-center rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-8">
               <Text className="text-3xl">⚠️</Text>
@@ -765,7 +785,10 @@ export function HomeScreen() {
           </View>
 
           {loadingCommunity ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
+            <ActivityIndicator
+              color={colors.primary}
+              style={{ marginTop: 20 }}
+            />
           ) : communityError ? (
             <View className="items-center rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-8">
               <Text className="text-3xl">⚠️</Text>
@@ -781,87 +804,88 @@ export function HomeScreen() {
               </Text>
             </View>
           ) : (
-            (showAllCommunity ? communityUpdates : communityUpdates.slice(0, 3)).map(
-              (item) => (
-                <View
-                  key={item.id}
-                  className="mb-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
-                >
-                  <View className="flex-row items-center gap-3">
-                    <View className="h-11 w-11 items-center justify-center rounded-full bg-emerald-100">
-                      <Text className="text-lg font-bold text-emerald-700">
-                        {(item.authorName || "C").charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-sm font-bold text-slate-900">
-                        {item.authorName}
-                      </Text>
-                      <Text className="mt-0.5 text-xs text-slate-500">
-                        {user?.areaName || "Your area"} ·{" "}
-                        {formatTimeAgo(item.createdAt)}
-                      </Text>
-                    </View>
+            (showAllCommunity
+              ? communityUpdates
+              : communityUpdates.slice(0, 3)
+            ).map((item) => (
+              <View
+                key={item.id}
+                className="mb-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+              >
+                <View className="flex-row items-center gap-3">
+                  <View className="h-11 w-11 items-center justify-center rounded-full bg-emerald-100">
+                    <Text className="text-lg font-bold text-emerald-700">
+                      {(item.authorName || "C").charAt(0).toUpperCase()}
+                    </Text>
                   </View>
-                  <Text className="mt-3.5 text-[14px] leading-6 text-slate-700">
-                    {item.content}
-                  </Text>
-                  <View className="mt-4 flex-row flex-wrap items-center gap-2.5 border-t border-gray-100 pt-3.5">
-                    <Pressable
-                      className={`rounded-full border px-3.5 py-2 ${
-                        item.isHelpful
-                          ? "border-emerald-200 bg-emerald-50"
-                          : "border-gray-200 bg-white"
-                      }`}
-                      onPress={() => handleHelpful(item)}
-                      disabled={helpfulLoadingId !== null}
-                    >
-                      <Text
-                        className={`text-[13px] font-semibold ${
-                          item.isHelpful ? "text-emerald-700" : "text-slate-600"
-                        }`}
-                      >
-                        {item.isHelpful ? "✓ Helpful" : "♡ Helpful"} (
-                        {item.helpfulCount})
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      className="rounded-full border border-gray-200 bg-white px-3.5 py-2"
-                      onPress={() => handleOpenComments(item)}
-                    >
-                      <Text className="text-[13px] font-semibold text-slate-600">
-                        💬 Comments ({item.commentCount})
-                      </Text>
-                    </Pressable>
-                    {item.userId === user?.id && (
-                      <>
-                        <Pressable
-                          className="rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2"
-                          onPress={() => handleStartEdit(item)}
-                        >
-                          <Text className="text-[13px] font-semibold text-blue-700">
-                            ✏️ Edit
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          className="rounded-full border border-red-200 bg-red-50 px-3.5 py-2"
-                          onPress={() => handleDeleteUpdate(item)}
-                          disabled={deletingUpdateId === item.id}
-                        >
-                          {deletingUpdateId === item.id ? (
-                            <ActivityIndicator color="#DC2626" size="small" />
-                          ) : (
-                            <Text className="text-[13px] font-semibold text-red-600">
-                              🗑️ Delete
-                            </Text>
-                          )}
-                        </Pressable>
-                      </>
-                    )}
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-slate-900">
+                      {item.authorName}
+                    </Text>
+                    <Text className="mt-0.5 text-xs text-slate-500">
+                      {user?.areaName || "Your area"} ·{" "}
+                      {formatTimeAgo(item.createdAt)}
+                    </Text>
                   </View>
                 </View>
-              ),
-            )
+                <Text className="mt-3.5 text-[14px] leading-6 text-slate-700">
+                  {item.content}
+                </Text>
+                <View className="mt-4 flex-row flex-wrap items-center gap-2.5 border-t border-gray-100 pt-3.5">
+                  <Pressable
+                    className={`rounded-full border px-3.5 py-2 ${
+                      item.isHelpful
+                        ? "border-emerald-200 bg-emerald-50"
+                        : "border-gray-200 bg-white"
+                    }`}
+                    onPress={() => handleHelpful(item)}
+                    disabled={helpfulLoadingId !== null}
+                  >
+                    <Text
+                      className={`text-[13px] font-semibold ${
+                        item.isHelpful ? "text-emerald-700" : "text-slate-600"
+                      }`}
+                    >
+                      {item.isHelpful ? "✓ Helpful" : "♡ Helpful"} (
+                      {item.helpfulCount})
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    className="rounded-full border border-gray-200 bg-white px-3.5 py-2"
+                    onPress={() => handleOpenComments(item)}
+                  >
+                    <Text className="text-[13px] font-semibold text-slate-600">
+                      💬 Comments ({item.commentCount})
+                    </Text>
+                  </Pressable>
+                  {item.userId === user?.id && (
+                    <>
+                      <Pressable
+                        className="rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2"
+                        onPress={() => handleStartEdit(item)}
+                      >
+                        <Text className="text-[13px] font-semibold text-blue-700">
+                          ✏️ Edit
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        className="rounded-full border border-red-200 bg-red-50 px-3.5 py-2"
+                        onPress={() => handleDeleteUpdate(item)}
+                        disabled={deletingUpdateId === item.id}
+                      >
+                        {deletingUpdateId === item.id ? (
+                          <ActivityIndicator color="#DC2626" size="small" />
+                        ) : (
+                          <Text className="text-[13px] font-semibold text-red-600">
+                            🗑️ Delete
+                          </Text>
+                        )}
+                      </Pressable>
+                    </>
+                  )}
+                </View>
+              </View>
+            ))
           )}
         </View>
       </ScrollView>
@@ -898,7 +922,9 @@ export function HomeScreen() {
                 onPress={() => setSelectedUpdate(null)}
                 className="h-10 w-10 items-center justify-center rounded-full bg-gray-100"
               >
-                <Text className="text-base font-semibold text-slate-600">✕</Text>
+                <Text className="text-base font-semibold text-slate-600">
+                  ✕
+                </Text>
               </Pressable>
             </View>
             {selectedUpdate && (
@@ -917,7 +943,9 @@ export function HomeScreen() {
             {loadingComments ? (
               <View className="min-h-[120px] items-center justify-center gap-3">
                 <ActivityIndicator color={colors.primary} />
-                <Text className="text-sm text-slate-500">Loading comments...</Text>
+                <Text className="text-sm text-slate-500">
+                  Loading comments...
+                </Text>
               </View>
             ) : commentError ? (
               <View className="min-h-[120px] items-center justify-center gap-3">

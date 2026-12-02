@@ -8,6 +8,7 @@ import {
   ScrollView,
   Text,
   View,
+  Platform,
 } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -127,6 +128,39 @@ export function ProfileScreen() {
 
   const showComingSoon = (feature: string) => {
     Alert.alert(feature, `${feature} feature will be available soon.`);
+  };
+
+  const handleLogout = () => {
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(
+        "Are you sure you want to log out of your EcoCollect account?",
+      );
+
+      if (confirmed) {
+        void signOut();
+      }
+
+      return;
+    }
+
+    Alert.alert(
+      "Confirm Logout",
+      "Are you sure you want to log out of your EcoCollect account?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Log Out",
+          style: "destructive",
+          onPress: () => {
+            void signOut();
+          },
+        },
+      ],
+      { cancelable: true },
+    );
   };
 
   const sectionTitle = (titleText: string) => (
@@ -392,7 +426,7 @@ export function ProfileScreen() {
             title="Privacy & Security"
             onPress={() => navigation.navigate("PrivacySecurity")}
           />
-          
+
           <SettingsItem
             icon="💬"
             title="Help & Support"
@@ -412,9 +446,7 @@ export function ProfileScreen() {
           <PrimaryButton
             title="Log Out"
             variant="ghost"
-            onPress={() => {
-              void signOut();
-            }}
+            onPress={handleLogout}
           />
         </View>
       </ScrollView>

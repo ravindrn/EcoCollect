@@ -26,6 +26,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   signOut: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
@@ -39,6 +40,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await clearToken();
     setUser(null);
   }, []);
+
+  const refreshUser = useCallback(async () => {
+  const me = await getMe();
+
+  setUser({
+    id: me.id,
+    email: me.email,
+    role: me.role,
+    fullName: me.profile?.fullName ?? null,
+    areaName: me.profile?.area?.name ?? null,
+    profileImageUrl: me.profile?.profileImageUrl ?? null,
+  });
+}, []);
 
   // Register push notifications after a citizen is authenticated.
   useEffect(() => {
@@ -83,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             role: me.role,
             fullName: me.profile?.fullName ?? null,
             areaName: me.profile?.area?.name ?? null,
+            profileImageUrl: me.profile?.profileImageUrl ?? null,
           });
         }
       } catch (error) {
@@ -122,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: me.role,
       fullName: me.profile?.fullName ?? null,
       areaName: me.profile?.area?.name ?? null,
+      profileImageUrl: me.profile?.profileImageUrl ?? null,
     });
   }, []);
 
@@ -156,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signOut,
+      refreshUser,
     }),
     [user, loading, initializing, signIn, signUp, signOut],
   );

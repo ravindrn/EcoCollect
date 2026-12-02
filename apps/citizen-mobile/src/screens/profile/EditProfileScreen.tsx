@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,6 +24,7 @@ import {
 } from "../../services/profileService";
 import * as ImagePicker from "expo-image-picker";
 import { AppHeader } from "../../components/AppHeader";
+import { useAuth } from "../../contexts/AuthContext";
 
 type EditProfileNavigationProp = NativeStackNavigationProp<
   ProfileStackParamList,
@@ -33,6 +33,7 @@ type EditProfileNavigationProp = NativeStackNavigationProp<
 
 export function EditProfileScreen() {
   const navigation = useNavigation<EditProfileNavigationProp>();
+  const { refreshUser } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -136,6 +137,10 @@ export function EditProfileScreen() {
       });
 
       setProfileImageUrl(getProfileImageUri(result.profileImageUrl));
+
+      // Update the global authenticated user profile
+      await refreshUser();
+
       setSelectedPhoto(null);
 
       Alert.alert("Success", "Your profile picture has been updated.");
@@ -268,16 +273,13 @@ export function EditProfileScreen() {
         contentContainerStyle={{ paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
       >
-
         <AppHeader onNotificationPress={() => {}} />
         {/* Back button */}
         <Pressable
           onPress={() => navigation.goBack()}
           className="mb-6 self-start rounded-full bg-white px-4 py-2"
         >
-          <Text className="text-base font-semibold text-gray-700">
-            ← Back
-          </Text>
+          <Text className="text-base font-semibold text-gray-700">← Back</Text>
         </Pressable>
 
         {/* Page header */}
@@ -332,7 +334,9 @@ export function EditProfileScreen() {
             >
               <Text className="text-base">🖼️</Text>
               <Text className="text-sm font-bold text-emerald-700">
-                {selectedPhoto ? "Change Selected Photo" : "Choose Profile Photo"}
+                {selectedPhoto
+                  ? "Change Selected Photo"
+                  : "Choose Profile Photo"}
               </Text>
             </Pressable>
 
@@ -400,8 +404,8 @@ export function EditProfileScreen() {
             <View className="flex-1 flex-row items-start gap-2.5 p-3.5">
               <Text className="text-base">ℹ️</Text>
               <Text className="flex-1 text-[13px] leading-5 text-slate-600">
-                Your assigned collection area is managed by the local
-                authority. Contact the administrator if it needs to be changed.
+                Your assigned collection area is managed by the local authority.
+                Contact the administrator if it needs to be changed.
               </Text>
             </View>
           </View>

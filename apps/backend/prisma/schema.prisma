@@ -238,6 +238,8 @@ model Vehicle {
   driver    User?             @relation(fields: [driverId], references: [id], onDelete: SetNull)
   locations VehicleLocation[]
 
+  collectionSchedules CollectionSchedule[]
+
   @@index([isActive])
   @@map("vehicles")
 }
@@ -285,14 +287,22 @@ model CollectionSchedule {
   id        String   @id @default(uuid()) @db.Uuid
   areaId    String   @map("area_id") @db.Uuid
   area      Area     @relation(fields: [areaId], references: [id], onDelete: Cascade)
-  dayOfWeek Int      @map("day_of_week")  // 0=Sunday, 1=Monday, ..., 6=Saturday
-  startTime String   @map("start_time")   // "05:00"
-  vehicle   String?                            // "RI 3117 Tractor"
-  driver    String?                            // "Mr. Sujith"
-  workers   String?                            // "Mr. E.G. Suranga, Mr. N.W.A. Ruwan"
+
+  // Existing fields
+  dayOfWeek Int      @map("day_of_week")
+  startTime String   @map("start_time")
+  vehicle   String?
+  driver    String?
+  workers   String?
+
+  // New Vehicle relationship
+  vehicleId     String?  @map("vehicle_id") @db.Uuid
+  vehicleRecord Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([areaId, dayOfWeek])
+  @@index([vehicleId])
   @@map("collection_schedules")
 }

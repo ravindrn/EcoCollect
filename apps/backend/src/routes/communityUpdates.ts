@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
+import { getSriLankaMidnight } from "../utils/sriLankaTime.js";
 
 export const communityUpdatesRouter = Router();
 
@@ -51,7 +52,12 @@ communityUpdatesRouter.get("/", requireAuth, async (req, res, next) => {
     const areaId = await getCitizenArea(req.user!.id);
 
     const updates = await prisma.communityUpdate.findMany({
-      where: { areaId },
+      where: {
+        areaId,
+        createdAt: {
+          gte: getSriLankaMidnight(),
+        },
+      },
       orderBy: { createdAt: "desc" },
       take: 50,
       include: {

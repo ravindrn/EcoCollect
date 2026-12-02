@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { sendAnnouncementPush } from "../services/pushNotifications.js";
+import { getSriLankaMidnight } from "../utils/sriLankaTime.js";
 
 export const announcementsRouter = Router();
 
@@ -15,7 +16,10 @@ announcementsRouter.get("/", async (_req, res, next) => {
     const announcements = await prisma.announcement.findMany({
       where: {
         status: "PUBLISHED",
-        publishedAt: { lte: new Date() },
+        publishedAt: {
+          gte: getSriLankaMidnight(),
+          lte: new Date(),
+        },
       },
       orderBy: { publishedAt: "desc" },
       take: 50,

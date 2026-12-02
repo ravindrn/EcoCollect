@@ -9,6 +9,7 @@ export type AuthUser = {
   role: Role;
   fullName: string | null;
   areaName?: string | null;
+  profileImageUrl: string | null;
 };
 
 
@@ -29,6 +30,7 @@ export type MeResponse = {
     phone: string | null;
     address: string | null;
     wardDivision: string | null;
+    profileImageUrl: string | null;
     area: {
       id: string;
       name: string;
