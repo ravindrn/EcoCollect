@@ -280,7 +280,7 @@ export function DashboardPage() {
                   stroke={colors.border}
                 />
                 <Tooltip
-                  formatter={(v: number, _k, p) => [
+                  formatter={(v, _k, p) => [
                     v,
                     STATUS_LABELS[(p.payload as { status: string }).status] ??
                       p.payload.status,
@@ -337,7 +337,7 @@ export function DashboardPage() {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(v: number, _k, p) => [
+                  formatter={(v, _k, p) => [
                     v,
                     (p.payload as { category: string }).category,
                   ]}

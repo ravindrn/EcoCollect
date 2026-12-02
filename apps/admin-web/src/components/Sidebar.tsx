@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { colors } from '../theme/colors';
 import { IconMap, type IconKey } from './SidebarIcons';
 
+
 const links: { to: string; label: string; icon: IconKey }[] = [
   { to: '/', label: 'Dashboard', icon: 'dashboard' },
   { to: '/complaints', label: 'Complaints', icon: 'complaints' },
@@ -9,6 +10,7 @@ const links: { to: string; label: string; icon: IconKey }[] = [
   { to: '/routes', label: 'Routes', icon: 'routes' },
   { to: '/announcements', label: 'Announcements', icon: 'announcements' },
   { to: '/live-map', label: 'Live Map', icon: 'map' },
+  { to: '/waste-prediction', label: 'Waste AI', icon: 'dashboard' }, // Added this line
 ];
 export function Sidebar() {
   return (

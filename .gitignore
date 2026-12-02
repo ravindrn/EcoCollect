@@ -53,3 +53,41 @@ apps/backend/.windsurf/
 apps/backend/skills-lock.json
 
 apps/citizen-mobile/google-services.json
+# Sensitive environment files
+.env.*
+!.env.example
+
+# Database backups
+*.backup
+*.dump
+*backup*.sql
+*.bak
+
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Private council data
+apps/waste-prediction-ai/data/monthly_loads.csv
+
+# Temporary development files
+*_source_review.txt
+setup_install_test.ps1
+
+
+# Local data import utilities
+apps/backend/import-waste.ts
+apps/waste-prediction-ai/import_csv.py
+apps/waste-prediction-ai/import_daily.py
+
+# Local data import and testing cleanup scripts
+apps/backend/import-waste.ts
+apps/waste-prediction-ai/import_csv.py
+apps/waste-prediction-ai/import_daily.py
+apps/waste-prediction-ai/database/cleanup_monthly_testing.sql
+
+# Local database maintenance migrations
+apps/waste-prediction-ai/database/migration_002_archive_testing_data.sql
+apps/waste-prediction-ai/database/migration_003_clean_testing_data.sql

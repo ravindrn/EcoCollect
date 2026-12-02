@@ -1,3 +1,4 @@
+
 import { env } from '../config/env';
 import { adminSession } from './session';
 
@@ -5,6 +6,7 @@ export class ApiError extends Error {
   status: number;
   code?: string;
   details?: unknown;
+
   constructor(
     message: string,
     status: number,
@@ -19,7 +21,11 @@ export class ApiError extends Error {
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-type Options = { auth?: boolean };
+
+type Options = {
+  auth?: boolean;
+  rawResponse?: boolean;
+};
 
 export async function request<T>(
   method: Method,
@@ -36,7 +42,10 @@ export async function request<T>(
 
   if (opts.auth) {
     const token = adminSession.getToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
+
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   const res = await fetch(url, {
@@ -50,27 +59,66 @@ export async function request<T>(
 
   if (res.status === 401 && opts.auth) {
     adminSession.clear();
+
     if (window.location.pathname !== '/login') {
       window.location.href = '/login';
     }
-    throw new ApiError('Session expired', 401, 'UNAUTHORIZED');
+
+    throw new ApiError(
+      'Session expired',
+      401,
+      'UNAUTHORIZED',
+    );
   }
 
   if (!res.ok) {
     const message =
-      json?.error?.message ?? json?.message ?? `Request failed (${res.status})`;
-    throw new ApiError(message, res.status, json?.error?.code, json?.error);
+      json?.error?.message ??
+      json?.message ??
+      `Request failed (${res.status})`;
+
+    throw new ApiError(
+      message,
+      res.status,
+      json?.error?.code,
+      json?.error,
+    );
   }
 
-  if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
+  // Preserve the complete API response when requested.
+  if (opts.rawResponse) {
+    return json as T;
+  }
+
+  // Preserve existing behaviour for other dashboard pages.
+  if (
+    json &&
+    typeof json === 'object' &&
+    'success' in json &&
+    'data' in json
+  ) {
     return (json as { data: T }).data;
   }
+
   return json as T;
 }
 
 export const api = {
-  get: <T>(path: string, opts?: Options) => request<T>('GET', path, undefined, opts),
-  post: <T>(path: string, body?: unknown, opts?: Options) => request<T>('POST', path, body, opts),
-  patch: <T>(path: string, body?: unknown, opts?: Options) => request<T>('PATCH', path, body, opts),
-  delete: <T>(path: string, opts?: Options) => request<T>('DELETE', path, undefined, opts),
+  get: <T>(path: string, opts?: Options) =>
+    request<T>('GET', path, undefined, opts),
+
+  post: <T>(
+    path: string,
+    body?: unknown,
+    opts?: Options,
+  ) => request<T>('POST', path, body, opts),
+
+  patch: <T>(
+    path: string,
+    body?: unknown,
+    opts?: Options,
+  ) => request<T>('PATCH', path, body, opts),
+
+  delete: <T>(path: string, opts?: Options) =>
+    request<T>('DELETE', path, undefined, opts),
 };

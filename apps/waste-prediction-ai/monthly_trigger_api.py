@@ -2,15 +2,14 @@
 import os
 import secrets
 import logging
-
-from dotenv import load_dotenv
+import config
 from fastapi import APIRouter, Header, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from save_monthly_forecast import run_monthly_forecast_job
 
 
-load_dotenv()
+
 
 logger = logging.getLogger(__name__)
 

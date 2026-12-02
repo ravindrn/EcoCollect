@@ -2,7 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict 5aqRA6TU8h4zY3PpYKDaya1ozueiGsqQMvJas0HC6JrgkvHS5imUPE6ektyeodQ
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -312,5 +311,4 @@ ALTER TABLE ONLY public.waste_predictions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 5aqRA6TU8h4zY3PpYKDaya1ozueiGsqQMvJas0HC6JrgkvHS5imUPE6ektyeodQ
 
