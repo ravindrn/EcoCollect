@@ -286,3 +286,21 @@ enum ComplaintStatus {
   RESOLVED
   REJECTED
 }
+
+
+model WasteRecord {
+  id                 String   @id @default(uuid())
+  month              String   // e.g., "2026-05"
+  degradableLoads    Float
+  nonDegradableLoads Float
+  createdAt          DateTime @default(now())
+}
+
+model MonthlyWasteLoad {
+  month       DateTime @id @db.Date
+  degLoads    Float    @map("deg_loads")
+  nondegLoads Float    @map("nondeg_loads")
+  status      String   @default("confirmed")
+  
+  @@map("monthly_waste_loads")
+}

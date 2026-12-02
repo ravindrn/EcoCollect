@@ -1,3 +1,4 @@
+
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,6 +11,7 @@ const pageTitles: Record<string, string> = {
   '/routes': 'Routes',
   '/announcements': 'Announcements',
   '/live-map': 'Live Map',
+  '/waste-prediction': 'Waste Intelligence',
 };
 
 export function Layout() {
@@ -37,6 +39,7 @@ export function Layout() {
       }}
     >
       <Sidebar />
+
       <div
         style={{
           flex: 1,
@@ -80,10 +83,12 @@ export function Layout() {
               >
                 {user?.email}
               </div>
+
               <div style={{ fontSize: 11, color: colors.textMuted }}>
                 {user?.role}
               </div>
             </div>
+
             <div
               style={{
                 width: 40,
@@ -99,6 +104,7 @@ export function Layout() {
             >
               {initial}
             </div>
+
             <button
               onClick={signOut}
               style={{

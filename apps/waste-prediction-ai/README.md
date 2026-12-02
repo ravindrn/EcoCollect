@@ -1,414 +1,178 @@
 # Waste Prediction AI — Bope-Poddala
 
-## Project Overview
+## Overview
 
-Waste Prediction AI is a Python-based forecasting service developed for the Bope-Poddala waste management system.
+Local PostgreSQL-integrated research prototype for seven-day collected waste forecasts in kilograms and next-month degradable/non-degradable collection forecasts in loads. The integrated UI is `apps/admin-web`; the main API is `apps/backend`.
 
-It provides two forecasting capabilities:
+## Architecture
 
-1. **Daily waste forecasting:** Predicts collected waste quantities for the next seven days, measured in kilograms (kg).
-2. **Monthly category forecasting:** Predicts degradable and non-degradable waste collection loads for the following available forecast month.
+Historical records → PostgreSQL → forecasting jobs → saved forecast versions → FastAPI → authenticated Express admin API → dashboard.
 
-The module uses FastAPI to expose forecast data for integration with the main waste management system.
+Read endpoints retrieve saved forecasts. Monthly actual additions and corrections trigger an authenticated internal forecasting job after the database transaction commits. A failed refresh does not undo saved actuals; refresh can be retried. Corrections retain previous forecast versions and an audit trail.
 
-**Current status:** Local PostgreSQL-integrated research prototype. Not yet validated for production operation.
+## Models
 
-## Technologies
+Daily: saved Random Forest Regressor (`models/random_forest_v1.joblib`), using day of week, working-day indicator, lag-7, lag-14 and rolling seven-day average features. Calendar and freshness checks apply. Prototype mode permits stale/synthetic history with warnings.
 
-- Python 3.12
-- FastAPI and Uvicorn
-- Scikit-learn
-- Pandas and NumPy
-- Statsmodels
-- Joblib
-- SQLAlchemy and Psycopg
-- PostgreSQL
-- uv (Python dependency management)
+Monthly: Naive, Mean3, Simple Exponential Smoothing, Ridge AR(1), ARIMA. Rolling-origin backtesting computes MAE and WAPE; selection is independent for each waste category. The selection safeguards require at least 12 evaluation months and at least 5% MAE improvement over Naive for a competing method. With 16 historical months and 10 evaluation months, Naive remains selected. A failed selected method can fall back to Naive. Monthly forecasts target the month following the latest confirmed record, not necessarily the current calendar month. Loads are not kilograms.
 
-Additional dependencies are defined in `pyproject.toml` and `uv.lock`.
+## Local demo installation (Windows PowerShell)
 
-## System Architecture
+Requirements: Python 3.12, uv, Node.js and npm compatible with the repository dependencies (tested with Node 26), PostgreSQL (tested with 19), and Git. Install PostgreSQL and ensure it is running. Use a local development database server, not a production server.
 
-The intended integrated workflow is:
-
-```text
-Historical collection data
-          |
-          v
-     PostgreSQL
-          |
-          v
-  Forecast generation
-          |
-          v
-     PostgreSQL
-          |
-          v
-       FastAPI
-          |
-          v
-  TypeScript backend
-          |
-          v
-    Admin Dashboard
-```
-
-The forecasting process and API request handling are separate operations.
-
-Forecasting scripts generate and save predictions. FastAPI database-backed endpoints retrieve the latest saved forecasts.
-
-The team's Admin Dashboard will provide the final user interface. The independently developed React prototype is not required for backend integration.
-
-## Forecasting Models
-
-### Daily Forecasting
-
-**Model:** Random Forest Regressor
-
-**Output:** Next seven days of forecast collection quantities in kilograms.
-
-Features include:
-
-- Day of week
-- Working-day indicator
-- Lag-7
-- Lag-14
-- Rolling seven-day historical average
-
-The existing saved model is located at:
-
-`models/random_forest_v1.joblib`
-
-Daily forecasting currently relies primarily on synthetic historical data.
-
-Seven actual council audit measurements have been incorporated into the local historical database. This does not constitute sufficient real-world validation of the model.
-
-### Monthly Forecasting
-
-Monthly predictions are generated separately for:
-
-- Degradable collection loads
-- Non-degradable collection loads
-
-The forecasting pipeline evaluates:
-
-1. Naive
-2. Mean3
-3. Simple Exponential Smoothing (SES)
-4. Ridge AR(1)
-5. ARIMA
-
-Evaluation uses rolling-origin testing, MAE and WAPE, followed by method selection and fallback handling.
-
-The previously tested monthly dataset contained records through April 2026.
-
-**Important:** Monthly collection loads must not be interpreted as kilograms.
-
-## Project Structure
-
-```text
-waste-prediction-api/
-|
-|-- main.py
-|-- forecast_api.py
-|-- forecasting.py
-|-- save_forecast.py
-|-- save_monthly_forecast.py
-|-- database.py
-|-- config.py
-|-- freshness.py
-|
-|-- monthly/
-|   |-- methods.py
-|   |-- evaluation.py
-|   |-- selection.py
-|   |-- pipeline.py
-|
-|-- models/
-|-- data/
-|-- tests (test_*.py)
-|
-|-- pyproject.toml
-|-- uv.lock
-|-- .python-version
-|-- .env.example
-|
-|-- API_CONTRACT.md
-|-- DATABASE_MAPPING.md
-|-- DATABASE_REQUIREMENTS.md
-|-- README.md
-```
-
-This is a simplified structure showing important project components. The repository may also contain supporting import utilities and local development scripts.
-
-## Local Installation
-
-### 1. Requirements
-
-Install:
-
-- Python 3.12
-- uv
-- PostgreSQL, or access to an existing PostgreSQL server
-
-### 2. Install Python dependencies
-
-Open the project directory and run:
+From the EcoCollect root:
 
 ```powershell
+cd apps/backend
+npm ci
+.\node_modules\.bin\prisma.cmd generate --config prisma7.config.ts
+cd ../admin-web
+npm ci
+cd ../waste-prediction-ai
 uv sync --locked
+cd ../..
 ```
 
-This uses the existing dependency configuration.
+Configure local `.env` files from the corresponding `.env.example` files. Set backend `DATABASE_URL` to a Prisma-compatible PostgreSQL URL, `JWT_SECRET` to a private random value of at least 32 characters, and `AI_INTERNAL_API_KEY` to a private random key. Set AI `DATABASE_URL` to a SQLAlchemy `postgresql+psycopg://` URL (without Prisma-only query parameters), `APP_MODE=prototype`, `MAX_MISSING_WORKING_DAYS=1`, and `INTERNAL_API_KEY` to the same internal key. Set backend `AI_SERVICE_BASE_URL`, `AI_REQUEST_TIMEOUT_MS` (10000) and `AI_REFRESH_TIMEOUT_MS` (60000). Set frontend `VITE_API_BASE_URL` to the backend API base URL. URL-encode special characters in database credentials.
 
-### 3. Configure environment variables
+Create an empty database named `ecocollect_demo` on the configured PostgreSQL server using pgAdmin or createdb. Both backend and AI connection settings must point to the same server. The installer targets this demo database explicitly; it does not create the database or install dependencies.
 
-Create a local `.env` file using `.env.example` as a reference.
-
-Example variables:
-
-```env
-DATABASE_URL=postgresql+psycopg://USERNAME:PASSWORD@HOST:5432/DATABASE_NAME
-APP_MODE=prototype
-MAX_MISSING_WORKING_DAYS=1
-```
-
-Replace placeholders with environment-specific values.
-
-Never commit real database credentials to GitHub.
-
-**Note:** `.env.example` must be created before publishing the repository if it does not already exist.
-
-### 4. Database setup
-
-The backend requires an accessible PostgreSQL database with the expected tables and data.
-
-Local prototype tables include:
-
-- `daily_collection_history`
-- `collection_calendar`
-- `daily_collection_history_replacements`
-- `forecast_runs`
-- `waste_predictions`
-- `monthly_waste_loads`
-- `monthly_forecast_runs`
-- `monthly_forecast_predictions`
-
-**The current repository does not have a verified automated database migration/setup procedure.**
-
-A PostgreSQL schema backup, migration workflow or approved database initialization procedure is required for clean deployment.
-
-Copying the Python project files alone does not transfer PostgreSQL tables and records.
-
-## Running the FastAPI Server
-
-For local development:
+From the repository root run:
 
 ```powershell
-uv run uvicorn main:app --reload
+.\setup.ps1
 ```
 
-API documentation:
+The installer deploys backend Prisma migrations, initializes waste tables and applies AI migrations 001, 004, 005 and 006, imports synthetic daily history and calendar data, seeds 16 synthetic monthly records (January 2025–April 2026), and saves initial forecasts. It preserves existing populated demo data on reruns. Do not run the schema dump or historical cleanup migrations as additional fresh-install steps. Do not use destructive import utilities against a live database.
 
-`http://127.0.0.1:8000/docs`
+Installer verification: rerun on a populated demo database passed; an isolated fresh database installation completed after correcting and resuming a monthly seed SQL error. An uninterrupted fresh installation after the correction remains unverified.
 
-This is a development command. Production hosting requires a separate server deployment configuration.
+## Start the demo services
 
-## API Endpoints
+Use three separate PowerShell terminals. These examples assume the `.env` files are configured as above; temporary environment overrides avoid editing the main system configuration. Start from the repository root in each terminal.
 
-### Database-Backed Integration APIs
+AI:
 
-These are the preferred endpoints for integration with the main system.
+```powershell
+cd apps/waste-prediction-ai
+$env:DATABASE_URL = uv run python -c "from dotenv import dotenv_values;from sqlalchemy.engine import make_url;print(make_url(dotenv_values('.env')['DATABASE_URL']).set(database='ecocollect_demo').render_as_string(hide_password=False))"
+$env:APP_MODE = 'prototype'
+uv run uvicorn main:app --host 127.0.0.1 --port 8001
+```
 
-| Method | Endpoint | Purpose |
+Backend:
+
+```powershell
+cd apps/backend
+$env:DATABASE_URL = node -e "const d=require('dotenv').parse(require('fs').readFileSync('.env'));const u=new URL(d.DATABASE_URL);u.pathname='/ecocollect_demo';console.log(u.toString())"
+$env:PORT = '4001'
+$env:AI_SERVICE_BASE_URL = 'http://127.0.0.1:8001'
+$env:CORS_ORIGINS = 'http://localhost:5174,http://127.0.0.1:5174'
+npm run dev
+```
+
+Frontend:
+
+```powershell
+cd apps/admin-web
+$env:VITE_API_BASE_URL = 'http://localhost:4001/api/v1'
+npm run dev -- --port 5174 --strictPort
+```
+
+Open http://localhost:5174. The installer does not create an administrator. A demo administrator must be provisioned separately using the backend's existing `hashPassword` function and Prisma user model, with role ADMIN and a unique private password. Verify `SELECT current_database()` returns `ecocollect_demo` before provisioning. Never copy real user credentials. Close the dedicated terminals after testing to discard temporary environment overrides.
+
+## API interfaces
+
+AI documentation: http://127.0.0.1:8001/docs
+
+| Method | AI endpoint | Purpose |
 |---|---|---|
-| GET | `/forecasts/daily` | Latest saved daily forecast |
-| GET | `/forecasts/monthly` | Latest saved monthly category forecast |
-| GET | `/forecasts/accuracy` | Available forecast accuracy information |
+| GET | /forecasts/daily | Saved daily forecast |
+| GET | /forecasts/monthly | Saved monthly forecast |
+| GET | /forecasts/accuracy | Eligible daily accuracy metrics |
+| POST | /internal/forecasts/monthly/refresh | Generate monthly forecast; requires X-Internal-API-Key |
 
-These endpoints retrieve information from PostgreSQL.
+Admin endpoints (prefix `/api/v1/admin`, administrator authentication required):
 
-They do not automatically generate new forecasts on every API request.
+| Method | Path |
+|---|---|
+| GET | /waste/forecast/daily |
+| GET | /waste/forecast/monthly |
+| GET | /waste/forecast/accuracy |
+| GET | /waste/history |
+| POST | /waste/actuals |
+| PATCH | /waste/actuals/:month |
+| POST | /waste/forecast/monthly/refresh |
 
-Exact response schemas and error behaviour should be verified against the running service.
+Legacy `/predict/next-7-days` and `/predict/next-month-categories` endpoints are prototype interfaces, not the preferred integration path. Private CSV files are not distributed with the demo.
 
-### Legacy CSV-Based Prototype APIs
+## Database and versioning
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/predict/next-7-days` | Generate a CSV-based seven-day forecast |
-| GET | `/predict/next-month-categories` | Generate a CSV-based monthly forecast |
+Daily tables: `daily_collection_history`, `collection_calendar`, `daily_collection_history_replacements`, `forecast_runs`, `waste_predictions`.
 
-The legacy daily endpoint requires:
+Monthly tables: `monthly_waste_loads`, `monthly_forecast_runs`, `monthly_forecast_predictions`, `monthly_waste_load_revisions`. The backend maintains the legacy `WasteRecord` table alongside confirmed monthly records in a transaction. Forecast input fingerprints identify versions and prevent duplicate saved runs for identical inputs. Monthly edits record old/new values, actor and timestamp. Dashboard chart shows the current Sri Lanka calendar year; all historical months remain available for forecasting and editing.
 
-`as_of_date=YYYY-MM-DD`
+## Forecast jobs and scheduling
 
-Example:
-
-`/predict/next-7-days?as_of_date=2026-11-05`
-
-These prototype endpoints are not the preferred integration interfaces.
-
-For detailed endpoint information, see `API_CONTRACT.md`.
-
-## Forecast Generation
-
-### Daily Forecast
-
-The daily forecasting script is:
-
-`save_forecast.py`
-
-To execute manually:
+From the AI directory with the intended database environment verified:
 
 ```powershell
 uv run python save_forecast.py
+uv run python save_monthly_forecast.py
 ```
 
-The script:
+Monthly actual changes trigger the monthly job automatically. Daily scheduling is not configured or verified; `run_daily_forecast.ps1` is an existing manual job wrapper. A future scheduler should use Asia/Colombo time. Automated model retraining is not implemented.
 
-1. Connects to PostgreSQL.
-2. Loads daily collection history and calendar data.
-3. Checks the freshness of historical records.
-4. Loads the saved Random Forest model.
-5. Generates a forecast for the next seven days.
-6. Saves a new forecast run or reuses an existing run where applicable.
+## Testing and verification
 
-A previous local test successfully reused forecast run ID 3 for November 10, 2026.
-
-### Monthly Forecast
-
-Monthly forecast generation is handled by:
-
-`save_monthly_forecast.py`
-
-It reads monthly collection records, executes the monthly forecasting pipeline and stores results in PostgreSQL.
-
-## Automation
-
-The repository contains:
-
-`run_daily_forecast.ps1`
-
-This PowerShell script runs the daily Python forecasting job and records execution logs.
-
-It has been tested manually on Windows.
-
-**Automatic daily scheduling is not yet confirmed as enabled.**
-
-For cloud deployment, a scheduled job must execute the daily forecasting script using the deployed Python environment and database configuration.
-
-The scheduler must account for Sri Lanka local time (Asia/Colombo).
-
-Monthly forecast scheduling should be configured separately where required.
-
-## Testing
-
-The repository contains standalone testing and diagnostic scripts, including:
+AI unit/regression tests (from AI directory):
 
 ```powershell
-uv run python test_pipeline.py
-uv run python test_api.py
-uv run python test_invalid_monthly.py
-uv run python test_missing_month.py
-uv run python test_pipeline_fallback.py
+uv run python -m unittest test_daily_safeguards test_daily_versioning test_monthly_versioning
 ```
 
-Some tests may require configured local files or PostgreSQL access.
+PostgreSQL integration tests: `test_daily_postgres_integration.py` and `test_monthly_postgres_integration.py`. Inspect their database requirements and use isolated test databases only; never run them against live data.
 
-Tests should be reviewed and rerun before deployment. Previously reported successful tests do not guarantee production readiness.
+Backend: `npm run typecheck`, `npm run build`, `npm test`. Admin web: `npm run build`.
 
-## Data Sources and Quality
+Reported local results: 105 cumulative AI tests and two backend tests passed across development checkpoints; not a single final full-suite run. Frontend build passed with a bundle-size warning. Demo administrator login and end-to-end historical editing passed. Editing April 2026 synthetic values from 59/32 to 60/33 produced a new May forecast, preserved the original run, retained 16 records in both monthly tables and recorded one audit entry. Both selected and actual methods were Naive. Full latest comparison scores were not independently inspected.
 
-### Daily Collection History
+## Data quality and limitations
 
-The current daily forecasting model was trained using synthetic prototype data.
+The verified daily database contains 648 synthetic observations and no actual observations; latest historical date October 24, 2026. The demo calendar contains 457 dates. Seven audit observations mentioned in older documentation are not present in the verified active database. Daily real-world accuracy is not established; accuracy endpoint reports insufficient eligible data. Monthly demo values are synthetic even though the current monthly source label uses COUNCIL_MONTHLY_RECORDS. Genuine local monthly history ends April 2026 and is excluded from Git. Non-degradable historical errors were relatively high. New confirmed data is required for operational forecasts.
 
-The local historical database contains predominantly synthetic records, with seven verified audit observations incorporated.
+## Security and deployment
 
-The latest observed historical date was October 24, 2026.
+Do not commit .env files, credentials, private datasets, database dumps or temporary source-review files. Review synthetic data, model artifacts, example environment files and migration scripts before publication. Rotate exposed credentials. Coordinate cleanup of sensitive files in previous remote commits with the repository owner; ignore rules do not erase history. Keep the AI internal service private in deployment. Cloud hosting, scheduling, production security, monitoring, real data ingestion and operational validation remain incomplete.
 
-A November 10, 2026 forecasting run detected 11 missing scheduled working days.
+**Status: locally integrated and tested research prototype; not production-ready.**
 
-Prototype mode allows forecasts to continue with warnings when the history is stale.
+## Automatic Daily Forecast Scheduling
 
-### Monthly Collection Records
+The FastAPI service automatically manages daily waste forecasting through `daily_scheduler.py`.
 
-Monthly forecasting uses council collection-load records.
+- Automatically executes the daily forecasting job on application startup.
+- Uses the Asia/Colombo timezone.
+- Checks for date changes every 60 seconds.
+- Generates a rolling seven-day forecast.
+- Reuses existing matching forecast versions to prevent duplicate database records.
+- Retries failed forecasting jobs after 60 seconds.
+- Runs forecasting in a background thread.
+- Supports graceful application shutdown.
+- Enables automatic daily forecasting only in prototype mode.
 
-The previously tested historical dataset ended in April 2026.
+### Testing
 
-Newer confirmed records are required to generate current operational monthly forecasts.
+Run the scheduler unit test:
 
-## Security and Repository Rules
+```bash
+uv run python -m unittest test_daily_scheduler -v
+```
 
-Do not commit:
+The test verifies simulated date rollover, daily execution and same-day duplicate prevention.
 
-- `.env`
-- `.venv/`
-- Database credentials
-- Runtime logs
-- Local caches
-- Sensitive records or unapproved database exports
+### Limitations
 
-Review datasets and model artifacts before publishing.
+The AI service must be running for scheduled forecasting. If stopped, forecasting resumes on the next startup. An open dashboard may require refreshing to display new predictions.
 
-The service requires an approved authentication and authorization design before deployment.
-
-## Integration with the Main System
-
-The final integration architecture is:
-
-**FastAPI AI service → Main TypeScript backend → Admin Dashboard**
-
-The AI service will be deployed separately or as a managed component of the main system.
-
-The main backend will access the documented FastAPI forecast endpoints.
-
-Integration responsibilities include:
-
-- Defining the deployed API URL
-- Authentication and authorization
-- Shared or separate database decisions
-- Data source mapping
-- Forecast scheduling
-- API error handling
-- Monitoring and logging
-
-The independently developed React frontend will remain outside this backend repository.
-
-## Current Limitations
-
-- Daily forecasting accuracy on real council data is not established.
-- Historical daily data is mainly synthetic.
-- Daily collection history is outdated.
-- Monthly records require updating.
-- Non-degradable monthly forecasts showed relatively high historical error.
-- Automated retraining has not been implemented.
-- Cloud deployment and scheduling have not been configured.
-- Team backend integration remains pending.
-- Production security, monitoring and operational validation remain incomplete.
-
-## Project Status
-
-**Locally implemented and tested:**
-
-- Random Forest daily forecasting
-- Monthly statistical forecasting
-- PostgreSQL connections and persistence
-- FastAPI forecast retrieval
-- Local daily forecasting script execution
-- Duplicate daily forecast run handling
-
-**Still required for integration:**
-
-- Verify and finalize database schema setup
-- Verify API contracts and security
-- Deploy the backend service
-- Configure scheduled forecasting
-- Connect the main TypeScript backend
-- Establish real collection-data ingestion and model validation
-
----
-
-**Project status: Research prototype with locally verified database-backed forecasting. Not yet production-ready.**
+The daily model uses synthetic prototype data and has not been validated for operational use. Actual midnight rollover and automatic retry behaviour require further runtime verification.

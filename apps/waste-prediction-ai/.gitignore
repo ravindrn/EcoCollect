@@ -29,7 +29,7 @@ data_seed/
 data/*
 !data/history.csv
 !data/calendar.csv
-!data/monthly_loads.csv
+data/monthly_loads.csv
 
 # Other private datasets
 *.xlsx

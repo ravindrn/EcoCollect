@@ -8,11 +8,23 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from forecasting import forecast_next_7_days
+from config import (
+    APP_MODE,
+    MAX_MISSING_WORKING_DAYS
+)
+
+from forecasting import (
+    forecast_next_7_days,
+    validate_history,
+    validate_calendar
+)
+
+from freshness import check_history_freshness
+
 from monthly.pipeline import run_monthly_pipeline
 from forecast_api import router as forecast_router
 from monthly_trigger_api import router as monthly_trigger_router
-
+from daily_scheduler import lifespan
 
 # ==========================================
 # 1. PROJECT CONFIGURATION
@@ -30,6 +42,10 @@ HISTORY_PATH = BASE_DIR / "data" / "history.csv"
 CALENDAR_PATH = BASE_DIR / "data" / "calendar.csv"
 MONTHLY_PATH = BASE_DIR / "data" / "monthly_loads.csv"
 
+MODEL_VERSION = "rf_v1"
+
+DAILY_DATA_SOURCE = "SYNTHETIC_PROTOTYPE"
+
 
 # ==========================================
 # 2. CREATE FASTAPI APPLICATION
@@ -41,9 +57,9 @@ app = FastAPI(
     description=(
         "Daily and monthly waste prediction "
         "API for Bope-Poddala."
-    )
+    ),
+    lifespan=lifespan
 )
-
 
 # ==========================================
 # 3. CONFIGURE CORS
@@ -74,10 +90,11 @@ app.include_router(monthly_trigger_router)
 
 @app.get("/")
 def home():
+
     return {
         "message": "Waste Prediction AI is running",
         "version": "1.0.0",
-        "status": "prototype"
+        "status": APP_MODE
     }
 
 
@@ -88,29 +105,52 @@ def home():
 @app.get("/predict/next-7-days")
 def predict(as_of_date: date):
 
-    # Legacy prototype files are optional.
-    # Database-backed APIs do not need these CSVs.
+    # ==========================================
+    # PRODUCTION MODE SAFEGUARD
+    # ==========================================
+
+    if APP_MODE != "prototype":
+
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "PRODUCTION FORECAST BLOCKED: "
+                "The legacy daily forecasting endpoint "
+                "uses prototype data and is not "
+                "validated for operational use."
+            )
+        )
+
+    # ==========================================
+    # VERIFY REQUIRED FILES
+    # ==========================================
+
     if not HISTORY_PATH.is_file():
+
         raise HTTPException(
             status_code=404,
             detail="Prototype daily history CSV not found"
         )
 
     if not CALENDAR_PATH.is_file():
+
         raise HTTPException(
             status_code=404,
             detail="Prototype calendar CSV not found"
         )
 
     if not MODEL_PATH.is_file():
+
         raise HTTPException(
             status_code=503,
             detail="Daily prediction model not available"
         )
 
     try:
-        # Load files only when this endpoint is called.
-        model = joblib.load(MODEL_PATH)
+
+        # ==========================================
+        # LOAD HISTORICAL DATA
+        # ==========================================
 
         history = pd.read_csv(
             HISTORY_PATH,
@@ -122,10 +162,69 @@ def predict(as_of_date: date):
             parse_dates=["date"]
         )
 
-        if "day_of_week" not in calendar.columns:
-            calendar["day_of_week"] = (
-                calendar["date"].dt.day_of_week
+        # ==========================================
+        # VALIDATE INPUT DATA
+        # ==========================================
+
+        history = validate_history(history)
+
+        calendar = validate_calendar(calendar)
+
+        # ==========================================
+        # CHECK HISTORY FRESHNESS
+        # ==========================================
+
+        freshness = check_history_freshness(
+            history=history,
+            calendar=calendar,
+            as_of_date=as_of_date,
+            max_missing_working_days=(
+                MAX_MISSING_WORKING_DAYS
             )
+        )
+
+        # ==========================================
+        # GENERATE PROTOTYPE WARNINGS
+        # ==========================================
+
+        warnings = [
+            (
+                "This forecast uses a prototype model "
+                "and is not validated for operational use."
+            )
+        ]
+
+        if not freshness["is_fresh"]:
+
+            warnings.append(
+                (
+                    "Historical data is stale. "
+                    f"Missing {freshness['missed_working_days']} "
+                    "scheduled collection days."
+                )
+            )
+
+        if (
+            pd.Timestamp(as_of_date)
+            > history["date"].max()
+        ):
+
+            warnings.append(
+                (
+                    "Forecasts may depend on recursively "
+                    "generated historical estimates."
+                )
+            )
+
+        # ==========================================
+        # LOAD TRAINED RANDOM FOREST MODEL
+        # ==========================================
+
+        model = joblib.load(MODEL_PATH)
+
+        # ==========================================
+        # GENERATE SEVEN-DAY FORECAST
+        # ==========================================
 
         result = forecast_next_7_days(
             model=model,
@@ -133,6 +232,10 @@ def predict(as_of_date: date):
             calendar=calendar,
             as_of_date=as_of_date.isoformat()
         )
+
+        # ==========================================
+        # SAVE LEGACY CSV OUTPUT
+        # ==========================================
 
         OUTPUT_DIR.mkdir(
             parents=True,
@@ -149,16 +252,23 @@ def predict(as_of_date: date):
             index=False
         )
 
+        # ==========================================
+        # PREPARE API RESPONSE
+        # ==========================================
+
         predictions = []
 
         for _, row in result.iterrows():
+
             predictions.append({
                 "date": pd.Timestamp(
                     row["date"]
                 ).strftime("%Y-%m-%d"),
+
                 "predicted_kg": float(
                     row["predicted_kg"]
                 ),
+
                 "working_day": int(
                     row["working_day"]
                 )
@@ -166,19 +276,43 @@ def predict(as_of_date: date):
 
         return {
             "forecast_as_of": as_of_date.isoformat(),
-            "model_version": "rf_v1",
-            "data_source": "SYNTHETIC_PROTOTYPE",
+
+            "model_version": MODEL_VERSION,
+
+            "data_source": DAILY_DATA_SOURCE,
+
             "saved_filename": output_file.name,
+
+            "app_mode": APP_MODE,
+
+            "is_prototype": True,
+
+            "operationally_validated": False,
+
+            "freshness": freshness,
+
+            "warnings": warnings,
+
             "predictions": predictions
         }
 
+    # ==========================================
+    # INPUT VALIDATION ERRORS
+    # ==========================================
+
     except (ValueError, KeyError) as error:
+
         raise HTTPException(
             status_code=400,
             detail=str(error)
         ) from error
 
+    # ==========================================
+    # FILE AND MODEL ERRORS
+    # ==========================================
+
     except (OSError, EOFError) as error:
+
         raise HTTPException(
             status_code=503,
             detail="Prototype prediction files are unreadable"
@@ -193,15 +327,21 @@ def predict(as_of_date: date):
 def predict_monthly_categories():
 
     if not MONTHLY_PATH.is_file():
+
         raise HTTPException(
             status_code=404,
             detail="Monthly collection dataset not found"
         )
 
     try:
-        monthly_data = pd.read_csv(MONTHLY_PATH)
 
-        result = run_monthly_pipeline(monthly_data)
+        monthly_data = pd.read_csv(
+            MONTHLY_PATH
+        )
+
+        result = run_monthly_pipeline(
+            monthly_data
+        )
 
         scores = result["scores"].to_dict(
             orient="records"
@@ -217,20 +357,27 @@ def predict_monthly_categories():
 
         return {
             "message": "Monthly waste forecast generated",
+
             "data_source": "COUNCIL_MONTHLY_RECORDS",
+
             "unit": "loads",
+
             "scores": scores,
+
             "selected_methods": decisions,
+
             "predictions": forecasts
         }
 
     except (ValueError, KeyError) as error:
+
         raise HTTPException(
             status_code=400,
             detail=str(error)
         ) from error
 
     except OSError as error:
+
         raise HTTPException(
             status_code=503,
             detail="Monthly collection dataset is unreadable"

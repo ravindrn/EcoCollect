@@ -1,24 +1,47 @@
 # EcoCollect
-<<<<<<< HEAD
 
 **AI-Powered Smart Waste Management System with IoT Integration**
 
 University of Ruhuna — Department of Computer Science — Final Year Project
-Target area: Bope-Poddala Divisional Secretariat, Sri Lanka
 
-## Team Components
+Target area: Bope-Poddala, Sri Lanka.
 
-| Component | Owner | Stack |
-|---|---|---|
-| Citizen Mobile App | (you) | React Native + Expo + TypeScript |
-| Driver & Collection Mobile App | teammate | React Native + TypeScript |
-| Admin Web Dashboard | teammate | React + TypeScript + Vite |
-| Waste Prediction AI | teammate | Python + FastAPI |
-| Route Optimization AI | teammate | Python + FastAPI + OR-Tools |
-| SmartSort IoT Prototype | teammate | ESP32 + MQTT |
+## Team components
 
-Shared backend: Node.js + Express + TypeScript + PostgreSQL + PostGIS + Prisma.
+| Component | Technology |
+|---|---|
+| Citizen mobile app | React Native, Expo, TypeScript |
+| Driver and collection app | React Native, TypeScript |
+| Admin web dashboard | React, TypeScript, Vite |
+| Waste Prediction AI | Python, FastAPI |
+| Route Optimization AI (project component) | Python, FastAPI, OR-Tools |
+| SmartSort IoT prototype (project component) | ESP32, MQTT |
 
-## Monorepo Layout
-=======
->>>>>>> 0999fca993eb43bca76afee57159211c5ae27ab7
+Shared backend: Node.js, Express, TypeScript, PostgreSQL, Prisma. The project architecture also includes PostGIS.
+
+## Monorepo layout
+
+```text
+apps/
+  admin-dashboard/
+  admin-web/             # Integrated admin dashboard
+  backend/               # Main TypeScript API
+  citizen-mobile/
+  driver-mobile/
+  waste-prediction-ai/   # Forecasting service
+setup.ps1                # Local demo database initialization
+```
+
+## Waste prediction integration
+
+Historical data → PostgreSQL → Python forecasting → PostgreSQL → FastAPI → Express backend → Admin dashboard.
+
+The dashboard retrieves saved seven-day collection forecasts (kg) and monthly category forecasts (loads). Administrators can correct historical monthly records and automatically refresh forecasts. Previous forecast versions and correction audit records are retained.
+
+See [Waste Prediction AI documentation](apps/waste-prediction-ai/README.md) for dependencies, demo installation, startup, testing and limitations.
+
+## Security and status
+
+Never commit credentials, private council datasets or database backups. Use synthetic demo data for demonstrations. Previously committed sensitive files require a coordinated repository-history review.
+
+The waste prediction integration has been tested locally. This does not establish production readiness or real-world forecasting accuracy. Other team components are outside the scope of this integration verification.
