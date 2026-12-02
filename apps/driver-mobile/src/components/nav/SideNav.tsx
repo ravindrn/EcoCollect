@@ -12,7 +12,9 @@ import { signOut } from '@/services/signOut'
 
 const WIDE = 840
 const RAIL = 76
-const DRAWER = 280
+const DRAWER_MAX = 280
+// Clamp drawer to 84% of screen so it never overflows a 320pt device.
+const drawerWidth = (width: number) => Math.min(DRAWER_MAX, Math.round(width * 0.84))
 
 type Item = {
   href: '/' | '/inbox' | '/weight' | '/queue' | '/trip' | '/pickups' | '/stats' | '/profile'
@@ -28,6 +30,7 @@ export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => voi
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const wide = width >= WIDE
+  const drawer = drawerWidth(width)
   const progress = useSharedValue(open ? 1 : 0)
 
   useEffect(() => {
@@ -35,8 +38,8 @@ export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => voi
   }, [open, progress])
 
   const panel = useAnimatedStyle(() => ({
-    width: wide ? RAIL + progress.value * (DRAWER - RAIL) : DRAWER,
-    transform: wide ? [] : [{ translateX: (progress.value - 1) * DRAWER }],
+    width: wide ? RAIL + progress.value * (DRAWER_MAX - RAIL) : drawer,
+    transform: wide ? [] : [{ translateX: (progress.value - 1) * drawer }],
   }))
   const labelStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -119,7 +122,10 @@ export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => voi
           }}
         >
           <MenuMark color={ink} />
-          <Animated.Text numberOfLines={1} style={[labelStyle, { color: ink, ...theme.typography.label, flex: 1 }]}>
+          <Animated.Text
+            numberOfLines={1}
+            style={[labelStyle, { color: ink, ...theme.typography.label, flex: 1 }]}
+          >
             {t('menuClose')}
           </Animated.Text>
         </PressableScale>
@@ -147,7 +153,10 @@ export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => voi
                 }}
               >
                 <NavIcon name={item.icon} color={ink} />
-                <Animated.Text numberOfLines={1} style={[labelStyle, { color: ink, ...theme.typography.label, flex: 1 }]}>
+                <Animated.Text
+                  numberOfLines={1}
+                  style={[labelStyle, { color: ink, ...theme.typography.label, flex: 1 }]}
+                >
                   {item.label}
                 </Animated.Text>
               </PressableScale>
@@ -170,7 +179,10 @@ export function SideNav({ open, onToggle }: { open: boolean; onToggle: () => voi
           }}
         >
           <NavIcon name="out" color={theme.colors.onDanger} />
-          <Animated.Text numberOfLines={1} style={[labelStyle, { color: theme.colors.onDanger, ...theme.typography.label, flex: 1 }]}>
+          <Animated.Text
+            numberOfLines={1}
+            style={[labelStyle, { color: theme.colors.onDanger, ...theme.typography.label, flex: 1 }]}
+          >
             {t('signOut')}
           </Animated.Text>
         </PressableScale>

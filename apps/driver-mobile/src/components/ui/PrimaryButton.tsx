@@ -1,4 +1,4 @@
-import { Text, type StyleProp, type ViewStyle } from 'react-native'
+import { Text, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
 import { useAppTheme } from '@/hooks/useAppTheme'
 import { PressableScale } from './PressableScale'
 
@@ -12,6 +12,8 @@ type Props = {
 
 export function PrimaryButton({ label, onPress, disabled, tone = 'primary', style }: Props) {
   const theme = useAppTheme()
+  const { width } = useWindowDimensions()
+  const compact = width < 360
   const background = tone === 'danger' ? theme.colors.danger : theme.colors.primary
   const ink = tone === 'danger' ? theme.colors.onDanger : theme.colors.onPrimary
 
@@ -27,13 +29,21 @@ export function PrimaryButton({ label, onPress, disabled, tone = 'primary', styl
           backgroundColor: background,
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: compact ? theme.spacing.md : theme.spacing.lg,
+          paddingVertical: theme.spacing.sm,
         },
         theme.shadows.sm,
         style,
       ]}
     >
-      <Text style={{ color: ink, ...theme.typography.button }}>{label}</Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        style={{ color: ink, ...theme.typography.button, textAlign: 'center' }}
+      >
+        {label}
+      </Text>
     </PressableScale>
   )
 }

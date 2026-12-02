@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "EcoCollect Driver",
+    "slug": "ecocollect-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "ecocollect-driver",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "YOUR_ANDROID_API_KEY",
+          "iosGoogleMapsApiKey": "YOUR_IOS_API_KEY"
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsVersion": "11.33.0"
+        }
+      ],
+      [
+        "@rnmapbox/navigation",
+        {
+        }
+      ],
+      "expo-build-properties"
+    ],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ecocollect.driver"
+    },
+    "android": {
+      "package": "com.ecocollect.driver"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "extra": {
+      "apiBaseUrl": "http://172.25.80.1:4000/api/v1",
+      "apiBaseUrlWeb": "http://localhost:4000/api/v1",
+      "apiBaseUrlAndroid": "http://10.0.2.2:4000/api/v1"
+    }
+  }
+}

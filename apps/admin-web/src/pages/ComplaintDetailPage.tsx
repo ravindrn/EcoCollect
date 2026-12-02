@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as maplibregl from 'maplibre-gl';
-import { setWorkerUrl } from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   getComplaint,
@@ -15,7 +13,7 @@ import { ApiError } from '../services/http';
 import { StatusBadge, CategoryBadge, CATEGORY_LABELS } from '../components/StatusBadge';
 import { colors } from '../theme/colors';
 
-setWorkerUrl(maplibreWorkerUrl);
+
 
 type State =
   | { kind: 'loading' }

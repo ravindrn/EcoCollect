@@ -1,9 +1,17 @@
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { gpsSampleIntervalMs } from '@/config/gps'
-import { GpsDeniedError, enqueueFix, flushQueue, readCurrentFix, watchFixes } from '@/services/gpsQueue'
+import {
+  GpsDeniedError,
+  enqueueFix,
+  flushQueue,
+  readCurrentFix,
+  watchFixes,
+} from '@/services/gpsQueue'
 import { flushRouteAlerts } from '@/services/routeAlert'
 import { useTrip } from '@/stores/trip'
+
+type Fix = { latitude: number; longitude: number; speedKmh: number | null }
 
 export function useTripSampling() {
   const active = useTrip((state) => state.active)
@@ -11,10 +19,10 @@ export function useTripSampling() {
   useEffect(() => {
     if (!active) return
 
-    let lastFix: { latitude: number; longitude: number; speedKmh: number | null } | null = null
+    let lastFix: Fix | null = null
     let lastEnqueue = 0
 
-    const remember = (fix: { latitude: number; longitude: number; speedKmh: number | null }, enqueue: boolean) => {
+    const remember = (fix: Fix, enqueue: boolean) => {
       lastFix = fix
       useTrip.getState().setLiveFix(fix)
       useTrip.getState().setGpsDenied(false)
@@ -29,17 +37,22 @@ export function useTripSampling() {
       lastEnqueue = Date.now()
     }
 
-    const onFix = (fix: { latitude: number; longitude: number; speedKmh: number | null }) => {
+    const onFix = (fix: Fix) => {
       remember(fix, Date.now() - lastEnqueue >= gpsSampleIntervalMs)
     }
 
     const onError = (error: unknown) => {
       if (error instanceof GpsDeniedError) {
+        // Do NOT stop the trip. GPS may be briefly unavailable (cold start,
+        // emulator, indoor, permission propagation). The Trip screen shows a
+        // banner based on `gpsDenied`; the rest of the flow (marking stops,
+        // navigation UI) stays usable.
         useTrip.getState().setGpsDenied(true)
-        useTrip.getState().stop()
         return
       }
-      if (lastFix && Date.now() - lastEnqueue >= gpsSampleIntervalMs) remember(lastFix, true)
+      if (lastFix && Date.now() - lastEnqueue >= gpsSampleIntervalMs) {
+        remember(lastFix, true)
+      }
     }
 
     void readCurrentFix().then(onFix).catch(onError)
@@ -53,7 +66,6 @@ export function useTripSampling() {
       void flushRouteAlerts(true)
     }
 
-    // Web only: listen for the browser's online event
     const canUseWindowEvents =
       Platform.OS === 'web' &&
       typeof window !== 'undefined' &&
@@ -69,11 +81,6 @@ export function useTripSampling() {
   }, [active])
 }
 
-/**
- * Best-effort online check. On native (iOS/Android), navigator.onLine
- * is not always available, so we default to `true` — flushQueue will
- * fail gracefully and the item stays in the offline queue.
- */
 function isOnline(): boolean {
   if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
     return navigator.onLine

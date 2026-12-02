@@ -337,21 +337,41 @@ model RouteStop {
   @@map("route_stops")
 }
 
+enum LocationStatus {
+  PENDING
+  VERIFIED
+}
+
+enum LocationSource {
+  GEOCODING
+  MAP_PIN
+  MANUAL
+}
+
 model Place {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique
   areaId    String   @map("area_id") @db.Uuid
   area      Area     @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  latitude Float?
+
+  latitude  Float?
   longitude Float?
 
+  locationStatus LocationStatus @default(PENDING) @map("location_status")
+  locationSource LocationSource? @map("location_source")
+  address String? @db.Text
+
+  verifiedAt DateTime? @map("verified_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
   citizenProfiles CitizenProfile[]
-  routeStops      RouteStop[]      // ← must be present
+  routeStops      RouteStop[]
 
   @@index([areaId])
   @@index([name])
+  @@index([locationStatus])
   @@map("places")
 }
 

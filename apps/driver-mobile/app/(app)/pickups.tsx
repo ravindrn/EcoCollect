@@ -140,132 +140,142 @@ export default function PickupsScreen() {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: theme.spacing.lg }}>
-          <View>
-            <Text style={{ ...theme.typography.heading, color: theme.colors.textPrimary }}>
-              Pickups
-            </Text>
-            <Text style={{ ...theme.typography.caption, color: theme.colors.textSecondary, marginTop: 2 }}>
-              {routeQuery.data?.routeName ?? 'Today’s route'} · {completedCount}/{stops.length} done
-            </Text>
-          </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: theme.spacing.lg,
+          flexWrap: 'wrap',
+          rowGap: theme.spacing.sm,
+        }}
+      >
+        <View style={{ flexShrink: 1, minWidth: 0 }}>
+          <Text style={{ ...theme.typography.heading, color: theme.colors.textPrimary }}>
+            Pickups
+          </Text>
+          <Text
+            style={{ ...theme.typography.caption, color: theme.colors.textSecondary, marginTop: 2 }}
+            numberOfLines={1}
+          >
+            {routeQuery.data?.routeName ?? 'Today’s route'} · {completedCount}/{stops.length} done
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => router.back()}
+          style={{
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.sm,
+            backgroundColor: theme.colors.primarySoft,
+            borderRadius: theme.radii.pill,
+          }}
+        >
+          <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>Back</Text>
+        </Pressable>
+      </View>
+
+      {!active ? (
+        <View
+          style={{
+            backgroundColor: theme.colors.primarySoft,
+            borderRadius: theme.radii.md,
+            padding: theme.spacing.md,
+            marginBottom: theme.spacing.md,
+          }}
+        >
+          <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>
+            Start your trip to mark pickups
+          </Text>
+          <Text
+            style={{
+              ...theme.typography.caption,
+              color: theme.colors.textSecondary,
+              marginTop: 4,
+            }}
+          >
+            Go to Home and tap “Start Trip” first.
+          </Text>
           <Pressable
             onPress={() => router.back()}
             style={{
+              marginTop: theme.spacing.sm,
+              alignSelf: 'flex-start',
               paddingHorizontal: theme.spacing.md,
               paddingVertical: theme.spacing.sm,
-              backgroundColor: theme.colors.primarySoft,
+              backgroundColor: theme.colors.primary,
               borderRadius: theme.radii.pill,
             }}
           >
-            <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>Back</Text>
+            <Text style={{ color: '#FFF', fontWeight: '700' }}>Back to Home</Text>
           </Pressable>
         </View>
+      ) : null}
 
-        {!active ? (
-          <View
-            style={{
-              backgroundColor: theme.colors.primarySoft,
-              borderRadius: theme.radii.md,
-              padding: theme.spacing.md,
-              marginBottom: theme.spacing.md,
-            }}
-          >
-            <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>
-              Start your trip to mark pickups
-            </Text>
-            <Text
-              style={{
-                ...theme.typography.caption,
-                color: theme.colors.textSecondary,
-                marginTop: 4,
-              }}
-            >
-              Go to Home and tap “Start Trip” first.
-            </Text>
-            <Pressable
-              onPress={() => router.back()}
-              style={{
-                marginTop: theme.spacing.sm,
-                alignSelf: 'flex-start',
-                paddingHorizontal: theme.spacing.md,
-                paddingVertical: theme.spacing.sm,
-                backgroundColor: theme.colors.primary,
-                borderRadius: theme.radii.pill,
-              }}
-            >
-              <Text style={{ color: '#FFF', fontWeight: '700' }}>Back to Home</Text>
-            </Pressable>
-          </View>
-        ) : null}
+      {__DEV__ && arrivedStopOrders.length > 0 ? (
+        <Pressable
+          onPress={handleUndoAll}
+          disabled={undoAllMutation.isPending}
+          style={{
+            alignSelf: 'flex-start',
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            backgroundColor: '#FEF3C7',
+            borderRadius: 8,
+            marginBottom: 12,
+            opacity: undoAllMutation.isPending ? 0.6 : 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          {undoAllMutation.isPending ? (
+            <ActivityIndicator size="small" color="#92400E" />
+          ) : null}
+          <Text style={{ color: '#92400E', fontWeight: '700', fontSize: 12 }}>
+            DEV: Undo all arrivals ({arrivedStopOrders.length})
+          </Text>
+        </Pressable>
+      ) : null}
 
-        {__DEV__ && arrivedStopOrders.length > 0 ? (
-          <Pressable
-            onPress={handleUndoAll}
-            disabled={undoAllMutation.isPending}
-            style={{
-              alignSelf: 'flex-start',
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              backgroundColor: '#FEF3C7',
-              borderRadius: 8,
-              marginBottom: 12,
-              opacity: undoAllMutation.isPending ? 0.6 : 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            {undoAllMutation.isPending ? (
-              <ActivityIndicator size="small" color="#92400E" />
-            ) : null}
-            <Text style={{ color: '#92400E', fontWeight: '700', fontSize: 12 }}>
-              DEV: Undo all arrivals ({arrivedStopOrders.length})
-            </Text>
-          </Pressable>
-        ) : null}
+      {routeQuery.isPending || visitsQuery.isPending ? (
+        <Skeleton label="Loading pickups…" lines={4} />
+      ) : null}
 
-        {routeQuery.isPending || visitsQuery.isPending ? (
-          <Skeleton label="Loading pickups…" lines={4} />
-        ) : null}
+      {routeQuery.isError ? (
+        <ErrorState error={routeQuery.error} onRetry={() => void routeQuery.refetch()} />
+      ) : null}
 
-        {routeQuery.isError ? (
-          <ErrorState error={routeQuery.error} onRetry={() => void routeQuery.refetch()} />
-        ) : null}
+      {routeQuery.isSuccess && stops.length === 0 ? (
+        <EmptyState title="No pickups today" body="Your route has no stops scheduled for today." />
+      ) : null}
 
-        {routeQuery.isSuccess && stops.length === 0 ? (
-          <EmptyState title="No pickups today" body="Your route has no stops scheduled for today." />
-        ) : null}
-
-        {sortedStops.map((stop) => {
-          const visited = visitedSet.has(stop.id) || arrivedStopOrders.includes(stop.order)
-          const isCurrent = !visited && active && currentStop?.order === stop.order
-          const isNext = !visited && nextUnarrived?.order === stop.order
-          return (
-            <StopRow
-              key={stop.id}
-              stop={stop}
-              visited={visited}
-              isCurrent={isCurrent}
-              isNext={isNext}
-              tripActive={active}
-              onArrive={
-                isCurrent
-                  ? () => arriveMutation.mutate({ id: stop.id, order: stop.order })
-                  : undefined
-              }
-              onUndo={
-                visited
-                  ? () => undoMutation.mutate({ id: stop.id, order: stop.order })
-                  : undefined
-              }
-              arriving={arriveMutation.isPending && arriveMutation.variables?.id === stop.id}
-              undoing={undoMutation.isPending && undoMutation.variables?.id === stop.id}
-            />
-          )
-        })}
-      </ScrollView>
+      {sortedStops.map((stop) => {
+        const visited = visitedSet.has(stop.id) || arrivedStopOrders.includes(stop.order)
+        const isCurrent = !visited && active && currentStop?.order === stop.order
+        const isNext = !visited && nextUnarrived?.order === stop.order
+        return (
+          <StopRow
+            key={stop.id}
+            stop={stop}
+            visited={visited}
+            isCurrent={isCurrent}
+            isNext={isNext}
+            tripActive={active}
+            onArrive={
+              isCurrent
+                ? () => arriveMutation.mutate({ id: stop.id, order: stop.order })
+                : undefined
+            }
+            onUndo={
+              visited
+                ? () => undoMutation.mutate({ id: stop.id, order: stop.order })
+                : undefined
+            }
+            arriving={arriveMutation.isPending && arriveMutation.variables?.id === stop.id}
+            undoing={undoMutation.isPending && undoMutation.variables?.id === stop.id}
+          />
+        )
+      })}
     </Screen>
   )
 }
@@ -304,75 +314,85 @@ function StopRow({
         opacity: !visited && !isCurrent && !(isNext && !tripActive) ? 0.55 : 1,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flex: 1 }}>
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: visited
-                ? theme.colors.success
-                : isCurrent
-                  ? theme.colors.primary
-                  : theme.colors.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 13 }}>
-              {visited ? '✓' : stop.order}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{ ...theme.typography.bodyStrong, color: theme.colors.textPrimary }}
-              numberOfLines={1}
-            >
-              {stop.name}
-            </Text>
-            <Text style={{ ...theme.typography.caption, color: theme.colors.textSecondary, marginTop: 2 }}>
-              {stop.latitude != null && stop.longitude != null
-                ? `${stop.latitude.toFixed(4)}, ${stop.longitude.toFixed(4)}`
-                : 'No coordinates'}
-            </Text>
-          </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            backgroundColor: visited
+              ? theme.colors.success
+              : isCurrent
+                ? theme.colors.primary
+                : theme.colors.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 13 }}>
+            {visited ? '✓' : stop.order}
+          </Text>
         </View>
 
-        {visited ? (
-          <Pressable
-            onPress={onUndo}
-            disabled={undoing}
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
-              opacity: undoing ? 0.6 : 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-            }}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            style={{ ...theme.typography.bodyStrong, color: theme.colors.textPrimary }}
+            numberOfLines={1}
+            ellipsizeMode="tail"
           >
-            {undoing ? <ActivityIndicator size="small" /> : null}
-            <Text style={{ color: theme.colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
-              Undo
-            </Text>
-          </Pressable>
-        ) : isCurrent ? (
-          <View style={{ minWidth: 110 }}>
+            {stop.name}
+          </Text>
+          <Text
+            style={{ ...theme.typography.caption, color: theme.colors.textSecondary, marginTop: 2 }}
+            numberOfLines={1}
+          >
+            {stop.latitude != null && stop.longitude != null
+              ? `${stop.latitude.toFixed(4)}, ${stop.longitude.toFixed(4)}`
+              : 'No coordinates'}
+          </Text>
+        </View>
+
+        <View style={{ flexShrink: 0, minWidth: 0, maxWidth: 120 }}>
+          {visited ? (
+            <Pressable
+              onPress={onUndo}
+              disabled={undoing}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                opacity: undoing ? 0.6 : 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              {undoing ? <ActivityIndicator size="small" /> : null}
+              <Text style={{ color: theme.colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
+                Undo
+              </Text>
+            </Pressable>
+          ) : isCurrent ? (
             <PrimaryButton label={arriving ? 'Saving…' : 'Arrived'} onPress={onArrive!} />
-          </View>
-        ) : isNext && !tripActive ? (
-          <Text style={{ color: theme.colors.primary, fontWeight: '700', fontSize: 13 }}>
-            🔒 Start trip
-          </Text>
-        ) : (
-          <Text style={{ color: theme.colors.textSecondary, fontWeight: '700', fontSize: 13 }}>
-            Upcoming
-          </Text>
-        )}
+          ) : isNext && !tripActive ? (
+            <Text
+              style={{ color: theme.colors.primary, fontWeight: '700', fontSize: 13 }}
+              numberOfLines={1}
+            >
+              🔒 Start trip
+            </Text>
+          ) : (
+            <Text
+              style={{ color: theme.colors.textSecondary, fontWeight: '700', fontSize: 13 }}
+              numberOfLines={1}
+            >
+              Upcoming
+            </Text>
+          )}
+        </View>
       </View>
     </View>
   )

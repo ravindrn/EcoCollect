@@ -1,8 +1,17 @@
-import Mapbox from "@rnmapbox/maps";
-import Navigation from "@rnmapbox/navigation";
 
-// Replace with your public token
-export const MAPBOX_PUBLIC_TOKEN = "pk.YOUR_PUBLIC_TOKEN";
+import Mapbox from '@rnmapbox/maps';
+import Navigation from '@rnmapbox/navigation';
 
-Mapbox.setAccessToken(MAPBOX_PUBLIC_TOKEN);
-Navigation.setAccessToken(MAPBOX_PUBLIC_TOKEN);
+const accessToken =
+  process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
+
+if (!accessToken) {
+  throw new Error(
+    'EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN is missing. Check your .env file.'
+  );
+}
+
+export const MAPBOX_PUBLIC_TOKEN = accessToken;
+
+Mapbox.setAccessToken(accessToken);
+Navigation.setAccessToken(accessToken);

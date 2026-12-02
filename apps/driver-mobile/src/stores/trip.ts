@@ -49,15 +49,18 @@ export const useTrip = create<TripState>((set, get) => ({
   routeComplete: false,
 
   start: () =>
-    set({
-      active: true,
-      gpsDenied: false,
-      liveFix: null,
-      trail: [],
-      currentStopIndex: 0,
-      arrivedStopIds: [],
-      arrivedStopOrders: [],
-      routeComplete: false,
+    set((state) => {
+      if (state.active) return state
+      return {
+        active: true,
+        gpsDenied: false,
+        liveFix: null,
+        trail: [],
+        currentStopIndex: 0,
+        arrivedStopIds: [],
+        arrivedStopOrders: [],
+        routeComplete: false,
+      }
     }),
 
   stop: () => set({ active: false }),
@@ -90,27 +93,27 @@ export const useTrip = create<TripState>((set, get) => ({
     }),
 
   markArrived: (stopId, stopOrder, totalStops) =>
-  set((state) => {
-    if (!state.active) return state          // ← trip must be started
-    if (state.arrivedStopOrders.includes(stopOrder)) return state
-    if (state.routeComplete) return state
-    if (totalStops <= 0) return state
+    set((state) => {
+      if (!state.active) return state
+      if (state.arrivedStopOrders.includes(stopOrder)) return state
+      if (state.routeComplete) return state
+      if (totalStops <= 0) return state
 
-    const arrivedOrders = [...state.arrivedStopOrders, stopOrder].sort((a, b) => a - b)
-    const arrivedIds = state.arrivedStopIds.includes(stopId)
-      ? state.arrivedStopIds
-      : [...state.arrivedStopIds, stopId]
-    const complete = arrivedOrders.length >= totalStops
+      const arrivedOrders = [...state.arrivedStopOrders, stopOrder].sort((a, b) => a - b)
+      const arrivedIds = state.arrivedStopIds.includes(stopId)
+        ? state.arrivedStopIds
+        : [...state.arrivedStopIds, stopId]
+      const complete = arrivedOrders.length >= totalStops
 
-    return {
-      arrivedStopIds: arrivedIds,
-      arrivedStopOrders: arrivedOrders,
-      currentStopIndex: complete ? state.currentStopIndex : arrivedOrders.length,
-      routeComplete: complete,
-    }
-  }),
+      return {
+        arrivedStopIds: arrivedIds,
+        arrivedStopOrders: arrivedOrders,
+        currentStopIndex: complete ? state.currentStopIndex : arrivedOrders.length,
+        routeComplete: complete,
+      }
+    }),
 
-  undoArrived: (stopId, stopOrder, totalStops) =>
+  undoArrived: (stopId, stopOrder) =>
     set((state) => {
       if (!state.arrivedStopOrders.includes(stopOrder)) return state
       const arrivedOrders = state.arrivedStopOrders.filter((o) => o !== stopOrder)
@@ -146,7 +149,6 @@ export const useTrip = create<TripState>((set, get) => ({
     }),
 }))
 
-// DEV convenience: expose store on window for console debugging
 if (__DEV__ && typeof window !== 'undefined') {
   ;(window as any).__useTrip = useTrip
 }

@@ -1,7 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { setWorkerUrl } from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   getLiveVehicles,
@@ -13,7 +10,7 @@ import { ApiError } from '../services/http';
 import { VehicleSidebar } from '../components/VehicleSidebar';
 import { colors } from '../theme/colors';
 
-setWorkerUrl(maplibreWorkerUrl);
+
 
 const REFRESH_MS = 5000;
 const MAP_CENTER: [number, number] = [79.9, 6.9];

@@ -20,7 +20,7 @@ export function Card({ children, delay = 0 }: Props) {
       style={[
         theme.shadows.md,
         {
-          marginHorizontal: theme.spacing.screen,
+          // No horizontal margin — Screen provides the gutters.
           marginBottom: theme.spacing.lg,
           borderRadius: theme.radii.lg,
         },

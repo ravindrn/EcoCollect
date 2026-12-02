@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -24,6 +24,8 @@ export default function HomeScreen() {
   const { t } = useTranslation()
   const theme = useAppTheme()
   const router = useRouter()
+  const { width } = useWindowDimensions()
+  const compact = width < 360
 
   const tripActive = useTrip((s) => s.active)
   const currentStopIndex = useTrip((s) => s.currentStopIndex)
@@ -75,7 +77,9 @@ export default function HomeScreen() {
   const remaining = Math.max(0, stops.length - stopsCompleted)
 
   const startTrip = () => {
-    if (!tripActive) useTrip.getState().start()
+    if (!useTrip.getState().active) {
+      useTrip.getState().start()
+    }
     router.push('/trip')
   }
 
@@ -84,152 +88,168 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Header */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: theme.spacing.sm,
-          }}
-        >
-          <View>
-            <Text style={{ ...theme.typography.caption, color: theme.colors.textSecondary }}>
-              {greeting},
-            </Text>
-            <Text style={{ ...theme.typography.title, color: theme.colors.textPrimary, marginTop: 2 }}>
-              {firstName} 👋
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            <Pressable
-              onPress={openNotifications}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: theme.colors.card,
-                borderWidth: 1,
-                borderColor: theme.colors.border,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: 20 }}>🔔</Text>
-              {unreadCount > 0 ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 6,
-                    right: 6,
-                    minWidth: 16,
-                    height: 16,
-                    borderRadius: 8,
-                    backgroundColor: '#DC2626',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: 3,
-                  }}
-                >
-                  <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '800' }}>
-                    {unreadCount}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-            <View
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: theme.colors.primary,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ color: '#FFF', fontSize: 22, fontWeight: '800' }}>{initial}</Text>
-            </View>
-          </View>
-        </View>
+      {/* Header */}
+     <View
+  style={{
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: theme.spacing.sm,
+    paddingLeft: 56, // leave room for the floating ☰ button
+    flexWrap: 'wrap',
+    rowGap: theme.spacing.sm,
+  }}
+>
+  <View style={{ flexShrink: 1, minWidth: 0 }}>
+    <Text style={{ ...theme.typography.caption, color: theme.colors.textSecondary }}>
+      {greeting},
+    </Text>
+    <Text
+      style={{ ...theme.typography.title, color: theme.colors.textPrimary, marginTop: 2 }}
+      numberOfLines={1}
+    >
+      {firstName} 👋
+    </Text>
+  </View>
 
-        {/* Hero card */}
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+    <Pressable
+      onPress={openNotifications}
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      accessibilityLabel="Notifications"
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: theme.colors.card,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text pointerEvents="none" style={{ fontSize: 20 }}>🔔</Text>
+      {unreadCount > 0 ? (
         <View
+          pointerEvents="none"
           style={{
-            marginTop: theme.spacing.lg,
-            backgroundColor: theme.colors.primary,
-            borderRadius: theme.radii.xl,
-            padding: theme.spacing.lg,
-            overflow: 'hidden',
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            minWidth: 16,
+            height: 16,
+            borderRadius: 8,
+            backgroundColor: '#DC2626',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 3,
           }}
         >
-          <View
-            style={{
-              position: 'absolute',
-              right: -40,
-              top: -40,
-              width: 160,
-              height: 160,
-              borderRadius: 80,
-              backgroundColor: 'rgba(255,255,255,0.12)',
-            }}
-          />
-          <Text style={{ ...theme.typography.caption, color: '#CCFBF1', fontWeight: '700' }}>
-            {route?.routeName?.toUpperCase() ?? 'TODAY’S ROUTE'}
+          <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '800' }}>
+            {unreadCount}
           </Text>
+        </View>
+      ) : null}
+    </Pressable>
+
+    <View
+      style={{
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+        backgroundColor: theme.colors.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: '#FFF', fontSize: 22, fontWeight: '800' }}>{initial}</Text>
+    </View>
+  </View>
+</View>
+
+      {/* Hero card */}
+      <View
+        style={{
+          marginTop: theme.spacing.lg,
+          backgroundColor: theme.colors.primary,
+          borderRadius: theme.radii.xl,
+          padding: compact ? theme.spacing.md : theme.spacing.lg,
+          overflow: 'hidden',
+        }}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            right: -40,
+            top: -40,
+            width: 160,
+            height: 160,
+            borderRadius: 80,
+            backgroundColor: 'rgba(255,255,255,0.12)',
+          }}
+        />
+        <Text style={{ ...theme.typography.caption, color: '#CCFBF1', fontWeight: '700' }}>
+          {route?.routeName?.toUpperCase() ?? 'TODAY’S ROUTE'}
+        </Text>
+        <Text
+          style={{
+            ...theme.typography.display,
+            fontSize: compact ? 26 : theme.typography.display.fontSize,
+            lineHeight: compact ? 34 : theme.typography.display.lineHeight,
+            color: '#FFFFFF',
+            marginTop: theme.spacing.xs,
+          }}
+          numberOfLines={2}
+        >
+          {tripActive
+            ? `Stop ${Math.min(stopsCompleted + 1, stops.length || 1)} of ${stops.length}`
+            : route?.routeName ?? 'No route today'}
+        </Text>
+        {route ? (
           <Text
-            style={{
-              ...theme.typography.display,
-              color: '#FFFFFF',
-              marginTop: theme.spacing.xs,
-            }}
+            style={{ ...theme.typography.body, color: '#E0F2F1', marginTop: theme.spacing.xs }}
             numberOfLines={2}
           >
-            {tripActive
-              ? `Stop ${Math.min(stopsCompleted + 1, stops.length || 1)} of ${stops.length}`
-              : route?.routeName ?? 'No route today'}
+            {route.startTime} · {vehicle?.plateNumber ?? route.vehicle.plateNumber} · {stops.length} stops
           </Text>
-          {route ? (
-            <Text style={{ ...theme.typography.body, color: '#E0F2F1', marginTop: theme.spacing.xs }}>
-              {route.startTime} · {vehicle?.plateNumber ?? route.vehicle.plateNumber} · {stops.length} stops
-            </Text>
-          ) : null}
+        ) : null}
 
-          {route ? (
-            <Pressable
-              onPress={startTrip}
-              style={{
-                marginTop: theme.spacing.lg,
-                backgroundColor: '#FFFFFF',
-                paddingVertical: theme.spacing.md,
-                borderRadius: theme.radii.lg,
-                alignItems: 'center',
-              }}
-            >
-              <Text style={{ color: theme.colors.primary, fontWeight: '800', fontSize: 16 }}>
-                {tripActive ? 'Resume Trip' : 'Start Trip'}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {/* Stats row */}
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg }}>
-          <StatTile label="Stops" value={`${stopsCompleted}/${stops.length || 0}`} />
-          <StatTile label="Distance" value={`${shift.distanceKm.toFixed(1)} km`} />
-          <StatTile label="Speed" value={`${shift.currentSpeedKmh} km/h`} />
-        </View>
-
-        {/* Next stop card */}
         {route ? (
+          <Pressable
+            onPress={startTrip}
+            style={{
+              marginTop: theme.spacing.lg,
+              backgroundColor: '#FFFFFF',
+              paddingVertical: theme.spacing.md,
+              borderRadius: theme.radii.lg,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: theme.colors.primary, fontWeight: '800', fontSize: 16 }}>
+              {tripActive ? 'Resume Trip' : 'Start Trip'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {/* Stats row */}
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg }}>
+        <StatTile label="Stops" value={`${stopsCompleted}/${stops.length || 0}`} compact={compact} />
+        <StatTile label="Distance" value={`${shift.distanceKm.toFixed(1)} km`} compact={compact} />
+        <StatTile label="Speed" value={`${shift.currentSpeedKmh} km/h`} compact={compact} />
+      </View>
+
+      {/* Next stop card */}
+      {route ? (
+        <View style={{ marginTop: theme.spacing.lg }}>
           <Card>
             <Text style={{ ...theme.typography.caption, color: theme.colors.textSecondary }}>
               Next stop
             </Text>
-            <Text style={{ ...theme.typography.heading, color: theme.colors.textPrimary, marginTop: 4 }}>
+            <Text
+              style={{ ...theme.typography.heading, color: theme.colors.textPrimary, marginTop: 4 }}
+              numberOfLines={2}
+            >
               {nextStopName}
             </Text>
             <Text
@@ -242,59 +262,84 @@ export default function HomeScreen() {
               {remaining} stop{remaining === 1 ? '' : 's'} remaining
             </Text>
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md }}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <PrimaryButton label="View Pickups" onPress={openPickups} />
               </View>
             </View>
           </Card>
-        ) : null}
+        </View>
+      ) : null}
 
-        {/* Loading / error / empty states */}
-        {profileQuery.isPending || routeQuery.isPending ? (
-          <Card>
-            <Skeleton label={t('routeLoading')} lines={2} />
-          </Card>
-        ) : null}
+      {/* Loading / error / empty states */}
+      {profileQuery.isPending || routeQuery.isPending ? (
+        <Card>
+          <Skeleton label={t('routeLoading')} lines={2} />
+        </Card>
+      ) : null}
 
-        {profileQuery.isError ? (
-          <Card>
-            <ErrorState error={profileQuery.error} onRetry={() => void profileQuery.refetch()} />
-          </Card>
-        ) : null}
+      {profileQuery.isError ? (
+        <Card>
+          <ErrorState error={profileQuery.error} onRetry={() => void profileQuery.refetch()} />
+        </Card>
+      ) : null}
 
-        {routeQuery.isError ? (
-          <Card>
-            <ErrorState error={routeQuery.error} onRetry={() => void routeQuery.refetch()} />
-          </Card>
-        ) : null}
+      {routeQuery.isError ? (
+        <Card>
+          <ErrorState error={routeQuery.error} onRetry={() => void routeQuery.refetch()} />
+        </Card>
+      ) : null}
 
-        {routeQuery.isSuccess && !route && !vehicle ? (
-          <Card>
-            <EmptyState title={t('routeEmpty')} body={t('emptyRouteBody')} />
-          </Card>
-        ) : null}
-      </ScrollView>
+      {routeQuery.isSuccess && !route && !vehicle ? (
+        <Card>
+          <EmptyState title={t('routeEmpty')} body={t('emptyRouteBody')} />
+        </Card>
+      ) : null}
     </Screen>
   )
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
+function StatTile({
+  label,
+  value,
+  compact,
+}: {
+  label: string
+  value: string
+  compact: boolean
+}) {
   const theme = useAppTheme()
   return (
     <View
       style={{
         flex: 1,
+        minWidth: 0,
         backgroundColor: theme.colors.card,
         borderRadius: theme.radii.md,
         paddingVertical: theme.spacing.md,
-        paddingHorizontal: theme.spacing.sm,
+        paddingHorizontal: compact ? 4 : theme.spacing.sm,
         borderWidth: 1,
         borderColor: theme.colors.border,
         alignItems: 'center',
       }}
     >
-      <Text style={{ ...theme.typography.caption, color: theme.colors.textSecondary }}>{label}</Text>
-      <Text style={{ ...theme.typography.bodyStrong, color: theme.colors.textPrimary, marginTop: 2 }}>
+      <Text
+        numberOfLines={1}
+        style={{ ...theme.typography.caption, color: theme.colors.textSecondary }}
+      >
+        {label}
+      </Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{
+          ...theme.typography.bodyStrong,
+          fontSize: compact ? 13 : theme.typography.bodyStrong.fontSize,
+          color: theme.colors.textPrimary,
+          marginTop: 2,
+          textAlign: 'center',
+        }}
+      >
         {value}
       </Text>
     </View>

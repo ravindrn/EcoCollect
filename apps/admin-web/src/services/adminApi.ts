@@ -544,3 +544,81 @@ export async function searchPlaces(q?: string): Promise<PlaceLite[]> {
   search.set('limit', '200');
   return api.get<PlaceLite[]>(`/places?${search.toString()}`);
 }
+
+
+export type PickupLocation = {
+  id: string;
+  name: string;
+  areaId: string;
+  area: {
+    id: string;
+    name: string;
+  };
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationStatus: 'PENDING' | 'VERIFIED';
+  locationSource: 'GEOCODING' | 'MAP_PIN' | 'MANUAL' | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SavePickupLocationInput = {
+  name: string;
+  areaId: string;
+  address?: string | null;
+  latitude: number;
+  longitude: number;
+  locationSource: 'GEOCODING' | 'MAP_PIN' | 'MANUAL';
+};
+
+export async function getPickupLocations(params: {
+  q?: string;
+  areaId?: string;
+} = {}): Promise<PickupLocation[]> {
+  const search = new URLSearchParams();
+
+  if (params.q) search.set('q', params.q);
+  if (params.areaId) search.set('areaId', params.areaId);
+
+  const qs = search.toString();
+
+  return api.get<PickupLocation[]>(
+    `/admin/places${qs ? `?${qs}` : ''}`,
+    { auth: true },
+  );
+}
+
+export async function createPickupLocation(
+  input: SavePickupLocationInput,
+): Promise<PickupLocation> {
+  return api.post<PickupLocation>('/admin/places', input, {
+    auth: true,
+  });
+}
+
+export async function updatePickupLocation(
+  id: string,
+  input: Partial<SavePickupLocationInput>,
+): Promise<PickupLocation> {
+  return api.patch<PickupLocation>(`/admin/places/${id}`, input, {
+    auth: true,
+  });
+}
+
+export async function verifyPickupLocation(
+  id: string,
+): Promise<PickupLocation> {
+  return api.patch<PickupLocation>(
+    `/admin/places/${id}/verify`,
+    {},
+    { auth: true },
+  );
+}
+
+export async function deletePickupLocation(
+  id: string,
+): Promise<{ id: string }> {
+  return api.delete(`/admin/places/${id}`, { auth: true });
+}
