@@ -9,7 +9,6 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Image,
 } from "react-native";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { AppHeader } from "../components/AppHeader";
@@ -18,7 +17,6 @@ import { colors } from "../theme/colors";
 import { useEffect, useState } from "react";
 import { api } from "../services/http";
 import { getMySchedule, type MySchedule } from "../services/auth";
-import { getProfileImageUri } from "../services/profileService";
 
 type Announcement = {
   id: string;
@@ -422,33 +420,19 @@ export function HomeScreen() {
     }
   };
 
-  const profileImage = getProfileImageUri(user?.profileImageUrl);
-
   return (
-    <ScreenContainer>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 40 }}
-      >
+    <ScreenContainer scroll={true}>
+      <View className="flex-1 px-5 pb-10">
         <AppHeader onNotificationPress={() => {}} />
 
-        {/* ───────────── Welcome ───────────── */}
+        {/* Welcome */}
         <View className="mb-5 mt-4 rounded-3xl border border-emerald-100 bg-emerald-50/60 p-4 shadow-sm">
           <View className="flex-row items-center gap-4">
             <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-emerald-100 p-1">
               <View className="h-full w-full items-center justify-center rounded-full bg-emerald-600">
-                {profileImage ? (
-                  <Image
-                    source={{ uri: profileImage }}
-                    className="h-full w-full rounded-full"
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Text className="text-xl font-extrabold text-emerald-700">
-                    {initial}
-                  </Text>
-                )}
+                <Text className="text-[28px] font-extrabold text-white">
+                  {initial}
+                </Text>
               </View>
             </View>
             <View className="flex-1">
@@ -480,7 +464,7 @@ export function HomeScreen() {
           </View>
         </View>
 
-        {/* ───────────── Next Collection (hero card) ───────────── */}
+        {/* Next Collection Hero Card */}
         <View className="overflow-hidden rounded-3xl bg-emerald-600 p-5 shadow-md">
           <View className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
           <View className="absolute -bottom-12 right-10 h-32 w-32 rounded-full bg-white/10" />
@@ -596,7 +580,7 @@ export function HomeScreen() {
           )}
         </View>
 
-        {/* ───────────── Council Updates ───────────── */}
+        {/* Council Updates — unchanged */}
         <View className="mt-8">
           <View className="mb-4 flex-row items-center justify-between">
             <View className="flex-row items-center gap-2.5">
@@ -707,7 +691,7 @@ export function HomeScreen() {
           )}
         </View>
 
-        {/* ───────────── Community Updates ───────────── */}
+        {/* Community Updates — unchanged */}
         <View className="mt-8">
           <View className="flex-row items-center gap-2.5">
             <View className="h-5 w-1.5 rounded-full bg-emerald-600" />
@@ -888,9 +872,9 @@ export function HomeScreen() {
             ))
           )}
         </View>
-      </ScrollView>
+      </View>
 
-      {/* ───────────── Comments Modal ───────────── */}
+      {/* Comments Modal */}
       <Modal
         visible={selectedUpdate !== null}
         animationType="slide"
@@ -966,7 +950,7 @@ export function HomeScreen() {
             ) : (
               <ScrollView
                 className="shrink"
-                contentContainerClassName="pb-4"
+                contentContainerStyle={{ paddingBottom: 16 }}
                 keyboardShouldPersistTaps="handled"
               >
                 {comments.length === 0 ? (
@@ -1043,7 +1027,7 @@ export function HomeScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* ───────────── Edit Update Modal ───────────── */}
+      {/* Edit Update Modal */}
       <Modal
         visible={editingUpdate !== null}
         transparent

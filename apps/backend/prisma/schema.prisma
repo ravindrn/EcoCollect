@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -7,7 +8,9 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------------------------------------------------------------------------
 // Enums
+// ---------------------------------------------------------------------------
 
 enum Role {
   CITIZEN
@@ -34,27 +37,46 @@ enum ComplaintStatus {
   REJECTED
 }
 
+enum RouteAlertKind {
+  OUTSIDE
+  INSIDE
+}
+
+enum LocationStatus {
+  PENDING
+  VERIFIED
+}
+
+enum LocationSource {
+  GEOCODING
+  MAP_PIN
+  MANUAL
+}
+
 // ---------------------------------------------------------------------------
 // User & CitizenProfile
 // ---------------------------------------------------------------------------
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  expoPushToken String? @map("expo_push_token")
-  role         Role     @default(CITIZEN)
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  expoPushToken String?  @map("expo_push_token")
+  role          Role     @default(CITIZEN)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
-  citizenProfile     CitizenProfile?
+  citizenProfile         CitizenProfile?
   notificationPreference NotificationPreference?
-  vehicles           Vehicle[]
-  complaints         Complaint[]
-  communityUpdates   CommunityUpdate[]
-  communityReactions CommunityReaction[]
-  communityComments  CommunityComment[]
+  vehicles               Vehicle[]
+  routeAlerts            RouteAlert[]
+  stopVisits             RouteStopVisit[]
+  notifications          Notification[]
+  complaints             Complaint[]
+  communityUpdates       CommunityUpdate[]
+  communityReactions     CommunityReaction[]
+  communityComments      CommunityComment[]
 
   @@index([role])
   @@index([createdAt])
@@ -64,13 +86,11 @@ model User {
 model NotificationPreference {
   id                     String   @id @default(uuid()) @db.Uuid
   userId                 String   @unique @map("user_id") @db.Uuid
-
   pushEnabled            Boolean  @default(true) @map("push_enabled")
-  importantAnnouncements Boolean @default(true) @map("important_announcements")
+  importantAnnouncements Boolean  @default(true) @map("important_announcements")
   urgentAnnouncements    Boolean  @default(true) @map("urgent_announcements")
   collectionReminders    Boolean  @default(true) @map("collection_reminders")
   complaintUpdates       Boolean  @default(true) @map("complaint_updates")
-
   createdAt              DateTime @default(now()) @map("created_at")
   updatedAt              DateTime @updatedAt @map("updated_at")
 
@@ -80,20 +100,20 @@ model NotificationPreference {
 }
 
 model CitizenProfile {
-  id           String   @id @default(uuid()) @db.Uuid
-  userId       String   @unique @map("user_id") @db.Uuid
-  fullName     String   @map("full_name")
-  phone        String?
-  address      String?
-  wardDivision String?  @map("ward_division")
-  profileImageUrl String? @map("profile_image_url")
-  areaId       String?  @map("area_id") @db.Uuid
-  area         Area?    @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  placeId      String?  @map("place_id") @db.Uuid
-  place        Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @map("user_id") @db.Uuid
+  fullName        String   @map("full_name")
+  phone           String?
+  address         String?
+  wardDivision    String?  @map("ward_division")
+  profileImageUrl String?  @map("profile_image_url")
+  areaId          String?  @map("area_id") @db.Uuid
+  area            Area?    @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  placeId         String?  @map("place_id") @db.Uuid
+  place           Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([wardDivision])
   @@index([areaId])
@@ -107,6 +127,10 @@ model HealthCheck {
 
   @@map("health_checks")
 }
+
+// ---------------------------------------------------------------------------
+// Areas
+// ---------------------------------------------------------------------------
 
 model Area {
   id        String   @id @default(uuid()) @db.Uuid
@@ -124,6 +148,7 @@ model Area {
   places              Place[]
   collectionSchedules CollectionSchedule[]
   routeSchedules      RouteSchedule[]
+  vehicles            Vehicle[]
 
   @@map("areas")
 }
@@ -228,7 +253,7 @@ model Complaint {
 }
 
 // ---------------------------------------------------------------------------
-// Vehicles
+// Vehicles & Vehicle Locations
 // ---------------------------------------------------------------------------
 
 model Vehicle {
@@ -236,15 +261,18 @@ model Vehicle {
   plateNumber String   @unique @map("plate_number")
   name        String?
   driverId    String?  @map("driver_id") @db.Uuid
+  areaId      String?  @map("area_id") @db.Uuid
   isActive    Boolean  @default(true) @map("is_active")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  driver    User?             @relation(fields: [driverId], references: [id], onDelete: SetNull)
-  locations VehicleLocation[]
-
+  driver              User?                 @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  area                Area?                 @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  locations           VehicleLocation[]
+  routeAlerts         RouteAlert[]
   collectionSchedules CollectionSchedule[]
 
+  @@index([areaId])
   @@index([isActive])
   @@map("vehicles")
 }
@@ -265,11 +293,26 @@ model VehicleLocation {
 }
 
 // ---------------------------------------------------------------------------
-// Places (roads, junctions, landmarks within each route)
+// Route Alerts
 // ---------------------------------------------------------------------------
 
+model RouteAlert {
+  id         String         @id @default(uuid()) @db.Uuid
+  vehicleId  String         @map("vehicle_id") @db.Uuid
+  driverId   String         @map("driver_id") @db.Uuid
+  kind       RouteAlertKind
+  routeName  String?        @map("route_name")
+  latitude   Float
+  longitude  Float
+  recordedAt DateTime       @default(now()) @map("recorded_at")
 
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  User    @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
+  @@index([vehicleId, recordedAt])
+  @@index([recordedAt])
+  @@map("route_alerts")
+}
 
 // ---------------------------------------------------------------------------
 // Collection Schedules
@@ -280,14 +323,12 @@ model CollectionSchedule {
   areaId    String   @map("area_id") @db.Uuid
   area      Area     @relation(fields: [areaId], references: [id], onDelete: Cascade)
 
-  // Existing fields
   dayOfWeek Int      @map("day_of_week")
   startTime String   @map("start_time")
   vehicle   String?
   driver    String?
   workers   String?
 
-  // New Vehicle relationship
   vehicleId     String?  @map("vehicle_id") @db.Uuid
   vehicleRecord Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
 
@@ -300,15 +341,15 @@ model CollectionSchedule {
 }
 
 // ---------------------------------------------------------------------------
-// Route Schedules & Stops (per-day routes)
+// Route Schedules & Stops
 // ---------------------------------------------------------------------------
 
 model RouteSchedule {
   id        String   @id @default(uuid()) @db.Uuid
   areaId    String   @map("area_id") @db.Uuid
   area      Area     @relation(fields: [areaId], references: [id], onDelete: Cascade)
-  dayOfWeek Int      @map("day_of_week") // 1=Mon, ..., 6=Sat
-  startTime String   @map("start_time")  // "05:00"
+  dayOfWeek Int      @map("day_of_week")
+  startTime String   @map("start_time")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -328,24 +369,80 @@ model RouteStop {
   order      Int
   createdAt  DateTime      @default(now()) @map("created_at")
 
+  visits RouteStopVisit[]
+
   @@unique([scheduleId, order])
   @@unique([scheduleId, placeId])
   @@index([scheduleId, order])
   @@map("route_stops")
 }
 
+// ---------------------------------------------------------------------------
+// Places
+// ---------------------------------------------------------------------------
+
 model Place {
   id        String   @id @default(uuid()) @db.Uuid
   name      String   @unique
   areaId    String   @map("area_id") @db.Uuid
   area      Area     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+
+  latitude  Float?
+  longitude Float?
+
+  locationStatus  LocationStatus  @default(PENDING) @map("location_status")
+  locationSource  LocationSource? @map("location_source")
+  address         String?         @db.Text
+  verifiedAt      DateTime?       @map("verified_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   citizenProfiles CitizenProfile[]
-  routeStops      RouteStop[]      // ← must be present
+  routeStops      RouteStop[]
 
   @@index([areaId])
   @@index([name])
+  @@index([locationStatus])
   @@map("places")
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String    @default("general")
+  title     String
+  body      String    @db.Text
+  data      Json?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Route Stop Visits
+// ---------------------------------------------------------------------------
+
+model RouteStopVisit {
+  id        String   @id @default(uuid()) @db.Uuid
+  stopId    String   @map("stop_id") @db.Uuid
+  driverId  String   @map("driver_id") @db.Uuid
+  visitedAt DateTime @default(now()) @map("visited_at")
+  visitDate DateTime @map("visit_date") @db.Date
+
+  stop   RouteStop @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  driver User      @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([stopId, driverId, visitDate])
+  @@index([driverId, visitDate])
+  @@map("route_stop_visits")
 }

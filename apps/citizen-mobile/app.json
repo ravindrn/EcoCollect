@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "EcoCollect Citizen",
@@ -7,39 +6,40 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true
     },
     "android": {
-      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#ffffff"
-      },
-      "package": "com.isharaedirisinghe0.ecocollectcitizen"
+      }
     },
-    "plugins": [
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
-        }
-      ],
-      "expo-notifications",
-      "expo-font"
-    ],
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
     },
     "extra": {
-      "apiBaseUrl": "http://10.245.149.220:4000/api/v1",
-      "eas": {
-        "projectId": "095e90c6-9951-420a-8ad9-cc3a39ac5aac"
-      }
-    }
+      "apiBaseUrl": "http://192.168.1.5:4000/api/v1",
+      "apiBaseUrlWeb": "http://localhost:4000/api/v1"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-status-bar",
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyB5pO_amMv74OfQ3FG8UdFxjQifOyR3dFU",
+          "iosGoogleMapsApiKey": "AIzaSyB5pO_amMv74OfQ3FG8UdFxjQifOyR3dFU"
+        }
+      ]
+    ]
   }
 }

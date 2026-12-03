@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -14,7 +13,6 @@ const ROUTES = [
   {
     name: 'Route A',
     vehicle: 'RI 3117 Tractor',
-    plateNumber: 'WP-KA-1234',
     driver: 'Mr. Sujith',
     workers: 'Mr. E.G. Suranga, Mr. N.W.A. Ruwan',
     days: [1, 2, 3, 4, 5], // Mon-Fri
@@ -22,7 +20,6 @@ const ROUTES = [
   {
     name: 'Route B',
     vehicle: 'RI 3013 Tractor',
-    plateNumber: 'WP-KA-5678',
     driver: 'Mr. U.G. Lahiru Prabhath',
     workers: 'Mr. G.W. Chaminda Darshana, Mr. P.A. Samanthilaka',
     days: [1, 2, 3, 4, 5],
@@ -30,7 +27,6 @@ const ROUTES = [
   {
     name: 'Route C',
     vehicle: 'RD 3041 Tractor',
-    plateNumber: 'WP-KA-1235',
     driver: 'Mr. K.K. Tharaka',
     workers: 'Mr. L.U.P. Chathuranga, Mr. S.T. Dimuthu Kumara',
     days: [1, 2, 3, 4, 5],
@@ -38,7 +34,6 @@ const ROUTES = [
   {
     name: 'Route D',
     vehicle: 'RD 0194 Tractor',
-    plateNumber: 'WP-KA-1236',
     driver: 'Mr. K.H.C. Hemanna',
     workers: 'Mr. B.W. Sunil, Mr. L.W. Sanjeewa',
     days: [1, 2, 3, 4, 5],
@@ -46,7 +41,6 @@ const ROUTES = [
   {
     name: 'Route E',
     vehicle: 'RE 8365 Tractor',
-    plateNumber: 'WP-KA-1237',
     driver: 'Mr. H.G. Vipula Suranga',
     workers: 'Mr. H.G. Gayan Chathuranga, Mr. M.K.W.L. Kumara',
     days: [1, 2, 3, 4, 5, 6], // Mon-Sat
@@ -68,17 +62,6 @@ async function main() {
       continue;
     }
 
-    // Find the corresponding vehicle
-    const vehicleRecord = await prisma.vehicle.findUnique({
-      where: { plateNumber: route.plateNumber },
-    });
-
-    if (!vehicleRecord) {
-      throw new Error(
-        `Vehicle not found: ${route.plateNumber} for ${route.name}`,
-      );
-    }
-
     // Wipe existing schedules for this area, then re-create
     await prisma.collectionSchedule.deleteMany({
       where: { areaId: area.id },
@@ -91,16 +74,13 @@ async function main() {
           dayOfWeek,
           startTime: START_TIME,
           vehicle: route.vehicle,
-          vehicleId: vehicleRecord.id,
           driver: route.driver,
           workers: route.workers,
         },
       });
     }
 
-    console.log(
-      `  ${route.name} — ${route.days.length} days — ${vehicleRecord.plateNumber}`,
-    );
+    console.log(`  ${route.name} — ${route.days.length} days`);
   }
 
   const total = await prisma.collectionSchedule.count();

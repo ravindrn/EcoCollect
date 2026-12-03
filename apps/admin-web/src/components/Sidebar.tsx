@@ -9,6 +9,7 @@ const links: { to: string; label: string; icon: IconKey }[] = [
   { to: '/routes', label: 'Routes', icon: 'routes' },
   { to: '/announcements', label: 'Announcements', icon: 'announcements' },
   { to: '/live-map', label: 'Live Map', icon: 'map' },
+  { to: '/pickup-locations', label: 'Pickup Locations', icon: 'places' },
 ];
 export function Sidebar() {
   return (

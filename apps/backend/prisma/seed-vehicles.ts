@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -20,18 +19,23 @@ function jitter(base: number, delta: number) {
 async function main() {
   console.log('Seeding vehicles and GPS history…');
 
-  // Upsert vehicle 1
+  const driver = await prisma.user.findUnique({
+    where: { email: 'driver@ecocollect.local' },
+    select: { id: true },
+  });
+
+  // Upsert two vehicles by plate number
   const v1 = await prisma.vehicle.upsert({
     where: { plateNumber: 'WP-KA-1234' },
-    update: { isActive: true },
+    update: { isActive: true, driverId: driver?.id ?? null },
     create: {
       plateNumber: 'WP-KA-1234',
       name: 'Truck 1 — Bope',
       isActive: true,
+      driverId: driver?.id ?? null,
     },
   });
 
-  // Upsert vehicle 2
   const v2 = await prisma.vehicle.upsert({
     where: { plateNumber: 'WP-KA-5678' },
     update: { isActive: true },
@@ -42,46 +46,9 @@ async function main() {
     },
   });
 
-  // Upsert vehicle 3
-  const v3 = await prisma.vehicle.upsert({
-    where: { plateNumber: 'WP-KA-1235' },
-    update: { isActive: true },
-    create: {
-      plateNumber: 'WP-KA-1235',
-      name: 'Truck 3',
-      isActive: true,
-    },
-  });
-
-  // Upsert vehicle 4
-  const v4 = await prisma.vehicle.upsert({
-    where: { plateNumber: 'WP-KA-1236' },
-    update: { isActive: true },
-    create: {
-      plateNumber: 'WP-KA-1236',
-      name: 'Truck 4',
-      isActive: true,
-    },
-  });
-
-  // Upsert vehicle 5
-  const v5 = await prisma.vehicle.upsert({
-    where: { plateNumber: 'WP-KA-1237' },
-    update: { isActive: true },
-    create: {
-      plateNumber: 'WP-KA-1237',
-      name: 'Truck 5',
-      isActive: true,
-    },
-  });
-
   // Delete existing history for a clean re-run
   await prisma.vehicleLocation.deleteMany({
-    where: {
-      vehicleId: {
-        in: [v1.id, v2.id, v3.id, v4.id, v5.id],
-      },
-    },
+    where: { vehicleId: { in: [v1.id, v2.id] } },
   });
 
   const now = Date.now();
@@ -94,7 +61,6 @@ async function main() {
     const angle = (i / pointsPerVehicle) * Math.PI * 2;
     const radiusLat = 0.005;
     const radiusLng = 0.005;
-
     await prisma.vehicleLocation.create({
       data: {
         vehicleId: v1.id,
@@ -110,7 +76,6 @@ async function main() {
   // Simulate v2: linear-ish path
   for (let i = 0; i < pointsPerVehicle; i++) {
     const t = now - (pointsPerVehicle - i) * stepMs;
-
     await prisma.vehicleLocation.create({
       data: {
         vehicleId: v2.id,
@@ -123,71 +88,9 @@ async function main() {
     });
   }
 
-  // Simulate v3: circular path in another area
-  for (let i = 0; i < pointsPerVehicle; i++) {
-    const t = now - (pointsPerVehicle - i) * stepMs;
-    const angle = (i / pointsPerVehicle) * Math.PI * 2;
-
-    await prisma.vehicleLocation.create({
-      data: {
-        vehicleId: v3.id,
-        latitude:
-          BASE_LAT + 0.02 + Math.sin(angle) * 0.004,
-        longitude:
-          BASE_LNG + 0.005 + Math.cos(angle) * 0.004,
-        speed: 18 + Math.random() * 12,
-        heading: (angle * 180) / Math.PI,
-        recordedAt: new Date(t),
-      },
-    });
-  }
-
-  // Simulate v4: linear-ish path
-  for (let i = 0; i < pointsPerVehicle; i++) {
-    const t = now - (pointsPerVehicle - i) * stepMs;
-
-    await prisma.vehicleLocation.create({
-      data: {
-        vehicleId: v4.id,
-        latitude:
-          BASE_LAT - 0.01 + i * 0.00015 + jitter(0, 0.0003),
-        longitude:
-          BASE_LNG + 0.015 + i * 0.00015 + jitter(0, 0.0003),
-        speed: 15 + Math.random() * 15,
-        heading: 180,
-        recordedAt: new Date(t),
-      },
-    });
-  }
-
-  // Simulate v5: linear-ish path
-  for (let i = 0; i < pointsPerVehicle; i++) {
-    const t = now - (pointsPerVehicle - i) * stepMs;
-
-    await prisma.vehicleLocation.create({
-      data: {
-        vehicleId: v5.id,
-        latitude:
-          BASE_LAT + 0.015 + i * 0.00015 + jitter(0, 0.0003),
-        longitude:
-          BASE_LNG - 0.01 + i * 0.00015 + jitter(0, 0.0003),
-        speed: 20 + Math.random() * 10,
-        heading: 270,
-        recordedAt: new Date(t),
-      },
-    });
-  }
-
   console.log('✅ Seeded:');
   console.log(`  ${v1.plateNumber} — ${pointsPerVehicle} points`);
   console.log(`  ${v2.plateNumber} — ${pointsPerVehicle} points`);
-  console.log(`  ${v3.plateNumber} — ${pointsPerVehicle} points`);
-  console.log(`  ${v4.plateNumber} — ${pointsPerVehicle} points`);
-  console.log(`  ${v5.plateNumber} — ${pointsPerVehicle} points`);
-
-  console.log(
-    `Total GPS locations: ${pointsPerVehicle * 5}`,
-  );
 }
 
 main()

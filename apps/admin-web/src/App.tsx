@@ -11,40 +11,23 @@ import { ComplaintDetailPage } from './pages/ComplaintDetailPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { RoutesPage } from './pages/RoutesPage';
 import { RouteDetailPage } from './pages/RouteDetailPage';
-
+import PickupLocationsPage from './pages/PickupLocationsPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, initializing } = useAuth();
   if (initializing)
-    return <div style={{ padding: 40, color: colors.textSecondary }}>Loading…</div>;
+    return <div style={{ padding: 40, color: colors.textSecondary }}>LoadingΓÇª</div>;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
 function LoginRoute() {
   const { user, initializing } = useAuth();
-  if (initializing) return <div style={{ padding: 40 }}>Loading…</div>;
+  if (initializing) return <div style={{ padding: 40 }}>LoadingΓÇª</div>;
   if (user) return <Navigate to="/" replace />;
   return <LoginPage />;
 }
 
-function Placeholder({ title }: { title: string }) {
-  return (
-    <div
-      style={{
-        background: colors.surface,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 16,
-        padding: 32,
-        textAlign: 'center',
-        color: colors.textSecondary,
-      }}
-    >
-      <h2 style={{ color: colors.textPrimary, margin: 0 }}>{title}</h2>
-      <p style={{ marginTop: 8 }}>Coming soon — this section is under construction.</p>
-    </div>
-  );
-}
 
 export default function App() {
   return (
@@ -69,7 +52,10 @@ export default function App() {
 <Route path="announcements" element={<AnnouncementsPage />} />
 <Route path="live-map" element={<LiveMapPage />} />
             
-<Route path="complaints/:id" element={<ComplaintDetailPage />} />
+<Route
+  path="pickup-locations"
+  element={<PickupLocationsPage />}
+/>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

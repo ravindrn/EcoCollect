@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -13,15 +14,7 @@ import { announcementsRouter } from "./routes/announcements.js";
 import { communityUpdatesRouter } from "./routes/communityUpdates.js";
 import { complaintsRouter } from "./routes/complaints.js";
 import { uploadsDir } from "./lib/uploads.js";
-import { adminRouter } from './routes/admin.js';
-import { vehiclesRouter } from './routes/vehicles.js';
-import { adminVehiclesRouter } from './routes/adminVehicles.js';
-import { adminComplaintsRouter } from './routes/adminComplaints.js';
-import { announcementsAdminRouter } from './routes/announcementsAdmin.js';
-import { areasAdminRouter } from './routes/areasAdmin.js';
-import { placesRouter } from './routes/places.js';
-import { schedulesRouter } from './routes/schedules.js';
-import { adminRoutesRouter } from './routes/adminRoutes.js';
+
 import { adminRouter } from "./routes/admin.js";
 import { vehiclesRouter } from "./routes/vehicles.js";
 import { adminVehiclesRouter } from "./routes/adminVehicles.js";
@@ -30,6 +23,12 @@ import { announcementsAdminRouter } from "./routes/announcementsAdmin.js";
 import { areasAdminRouter } from "./routes/areasAdmin.js";
 import { placesRouter } from "./routes/places.js";
 import { schedulesRouter } from "./routes/schedules.js";
+import { adminRoutesRouter } from "./routes/adminRoutes.js";
+
+import { driverRoutesRouter } from "./routes/driverRoutes.js";
+import { areaLiveRouter } from "./routes/areaLive.js";
+import { notificationsRouter } from "./routes/notifications.js";
+import { adminPlacesRouter } from "./routes/adminPlaces.js";
 
 export function createApp() {
   const app = express();
@@ -41,12 +40,14 @@ export function createApp() {
       },
     }),
   );
+
   app.use(
     cors({
       origin: env.corsOrigins.length ? env.corsOrigins : true,
       credentials: false,
     }),
   );
+
   app.use(express.json({ limit: "2mb" }));
   app.use(pinoHttp({ logger }));
 
@@ -57,6 +58,7 @@ export function createApp() {
   app.use("/api/v1/announcements", announcementsRouter);
   app.use("/api/v1/community-updates", communityUpdatesRouter);
   app.use("/api/v1/complaints", complaintsRouter);
+
   app.use(
     "/uploads",
     express.static(uploadsDir, {
@@ -64,23 +66,29 @@ export function createApp() {
       index: false,
     }),
   );
-  app.use('/api/v1/admin', adminRouter);
-  app.use('/api/v1/vehicles', vehiclesRouter);
-  app.use('/api/v1/admin', adminVehiclesRouter);
-  app.use('/api/v1/admin', adminComplaintsRouter);
-  app.use('/api/v1/admin/announcements', announcementsAdminRouter);
-app.use('/api/v1/admin/areas', areasAdminRouter);
-app.use('/api/v1/places', placesRouter);
-app.use('/api/v1/schedules', schedulesRouter);
-app.use('/api/v1/admin', adminRoutesRouter);
-  app.use("/api/v1/admin", adminRouter);
+
+  // Driver routes
+  app.use("/api/v1/routes", driverRoutesRouter);
+
+  // Vehicle routes
   app.use("/api/v1/vehicles", vehiclesRouter);
+
+  // Admin routes
+  app.use("/api/v1/admin", adminRouter);
   app.use("/api/v1/admin", adminVehiclesRouter);
   app.use("/api/v1/admin", adminComplaintsRouter);
   app.use("/api/v1/admin/announcements", announcementsAdminRouter);
   app.use("/api/v1/admin/areas", areasAdminRouter);
+  app.use("/api/v1/admin", adminRoutesRouter);
+  app.use("/api/v1/admin/places", adminPlacesRouter);
+
+  // Places and schedules
   app.use("/api/v1/places", placesRouter);
   app.use("/api/v1/schedules", schedulesRouter);
+
+  // Live vehicle tracking and notifications
+  app.use("/api/v1/areas", areaLiveRouter);
+  app.use("/api/v1/notifications", notificationsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
