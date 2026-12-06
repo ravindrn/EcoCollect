@@ -70,6 +70,7 @@ model User {
   citizenProfile         CitizenProfile?
   notificationPreference NotificationPreference?
   vehicles               Vehicle[]
+  trips VehicleTrip[]
   routeAlerts            RouteAlert[]
   stopVisits             RouteStopVisit[]
   notifications          Notification[]
@@ -149,6 +150,7 @@ model Area {
   collectionSchedules CollectionSchedule[]
   routeSchedules      RouteSchedule[]
   vehicles            Vehicle[]
+  trips VehicleTrip[]
 
   @@map("areas")
 }
@@ -271,6 +273,7 @@ model Vehicle {
   locations           VehicleLocation[]
   routeAlerts         RouteAlert[]
   collectionSchedules CollectionSchedule[]
+  trips VehicleTrip[]
 
   @@index([areaId])
   @@index([isActive])
@@ -290,6 +293,24 @@ model VehicleLocation {
 
   @@index([vehicleId, recordedAt])
   @@map("vehicle_locations")
+}
+
+model VehicleTrip {
+  id        String    @id @default(uuid()) @db.Uuid
+  vehicleId String    @map("vehicle_id") @db.Uuid
+  driverId  String    @map("driver_id") @db.Uuid
+  areaId    String    @map("area_id") @db.Uuid
+  startedAt DateTime  @default(now()) @map("started_at")
+  endedAt   DateTime? @map("ended_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  User    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  area    Area    @relation(fields: [areaId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, endedAt])
+  @@index([driverId, startedAt])
+  @@index([areaId, endedAt])
+  @@map("vehicle_trips")
 }
 
 // ---------------------------------------------------------------------------

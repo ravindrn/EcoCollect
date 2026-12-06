@@ -1,0 +1,13 @@
+diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
+index e1f364139d81b6759fd8ed5f1e3a9a8546ee80bf..0aefc83f42f0b9a309d04d2ceab1b029f7fed6da 100644
+--- a/android/CMakeLists.txt
++++ b/android/CMakeLists.txt
+@@ -82,7 +82,7 @@ set_target_properties(worklets PROPERTIES LINKER_LANGUAGE CXX)
+ target_link_libraries(worklets android log ReactAndroid::reactnative
+                       ReactAndroid::jsi fbjni::fbjni)
+ 
+-target_link_libraries(worklets hermes-engine::hermesvm)
++target_link_libraries(worklets hermes-engine::hermesvm c++_shared)
+ 
+ if(${HERMES_ENABLE_DEBUGGER})
+   string(APPEND CMAKE_CXX_FLAGS " -DHERMES_ENABLE_DEBUGGER=1")

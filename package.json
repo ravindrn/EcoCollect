@@ -1,23 +1,27 @@
 {
-    "name":  "ecocollect",
-    "private":  true,
-    "version":  "0.1.0",
-    "description":  "EcoCollect - AI-Powered Smart Waste Management System (University of Ruhuna)",
-    "packageManager":  "pnpm@9.15.9",
-    "engines":  {
-                    "node":  "\u003e=22.0.0"
-                },
-    "scripts":  {
-                    "backend:dev":  "pnpm --filter backend dev",
-                    "backend:test":  "pnpm --filter backend test",
-                    "backend:typecheck":  "pnpm --filter backend typecheck",
-                    "mobile:start":  "pnpm --filter citizen-mobile start",
-                    "admin:dev":  "pnpm --filter admin-web dev",
-                    "driver:dev":  "pnpm --filter driver-mobile start"
-                },
-    "pnpm":  {
-                 "overrides":  {
-                                   "lightningcss":  "1.30.1"
-                               }
-             }
+    "name": "ecocollect",
+    "private": true,
+    "version": "0.1.0",
+    "description": "EcoCollect - AI-Powered Smart Waste Management System (University of Ruhuna)",
+    "packageManager": "pnpm@9.15.9",
+    "engines": {
+        "node": ">=22.0.0"
+    },
+    "scripts": {
+        "backend:dev": "pnpm --filter backend dev",
+        "backend:test": "pnpm --filter backend test",
+        "backend:typecheck": "pnpm --filter backend typecheck",
+        "mobile:start": "pnpm --filter citizen-mobile start",
+        "admin:dev": "pnpm --filter admin-web dev",
+        "driver:dev": "pnpm --filter driver-mobile start"
+    },
+    "pnpm": {
+        "overrides": {
+            "lightningcss": "1.30.1"
+        },
+        "patchedDependencies": {
+            "react-native-screens@4.30.1": "patches/react-native-screens@4.30.1.patch",
+            "react-native-worklets@0.13.0": "patches/react-native-worklets@0.13.0.patch"
+        }
+    }
 }

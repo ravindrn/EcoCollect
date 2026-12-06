@@ -1,23 +1,18 @@
-
 const { expo } = require('./app.json');
 
 module.exports = {
   ...expo,
 
-  plugins: expo.plugins.map((plugin) => {
-    // Mapbox native SDK download token
-    if (
-  Array.isArray(plugin) &&
-  plugin[0] === '@rnmapbox/maps'
-) {
-  return [
-    plugin[0],
-    {
-      ...plugin[1],
-      RNMapboxMapsDownloadToken: undefined,
+  extra: {
+    ...(expo.extra ?? {}),
+    eas: {
+      ...(expo.extra?.eas ?? {}),
+      projectId: 'c10c3e22-f673-4d8f-9be0-c2ec0c576944',
     },
-  ];
-}
+  },
+
+  plugins: expo.plugins.map((plugin) => {
+
     // Mapbox public access token
     if (
       Array.isArray(plugin) &&

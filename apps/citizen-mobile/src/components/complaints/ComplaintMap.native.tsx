@@ -1,11 +1,9 @@
-import { useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import MapView, {
-  Marker,
-  type MapPressEvent,
-} from 'react-native-maps';
 
-import type { ComplaintLocation } from '../../types/complaint';
+import { useState } from "react";
+import { View, Text, Pressable } from "react-native";
+import Mapbox from "@rnmapbox/maps";
+
+import type { ComplaintLocation } from "../../types/complaint";
 
 type Props = {
   initialLocation?: ComplaintLocation | null;
@@ -13,11 +11,9 @@ type Props = {
   onCancel: () => void;
 };
 
-const DEFAULT_REGION = {
+const DEFAULT_LOCATION: ComplaintLocation = {
   latitude: 6.0535,
   longitude: 80.221,
-  latitudeDelta: 0.08,
-  longitudeDelta: 0.08,
 };
 
 export function ComplaintMap({
@@ -27,15 +23,10 @@ export function ComplaintMap({
 }: Props) {
   const [selected, setSelected] =
     useState<ComplaintLocation | null>(
-      initialLocation ?? null,
+      initialLocation ?? null
     );
 
-  const handleMapPress = (event: MapPressEvent) => {
-    const { latitude, longitude } =
-      event.nativeEvent.coordinate;
-
-    setSelected({ latitude, longitude });
-  };
+  const center = initialLocation ?? DEFAULT_LOCATION;
 
   return (
     <View className="flex-1 gap-4 rounded-2xl bg-white p-4">
@@ -49,24 +40,46 @@ export function ComplaintMap({
         </Text>
       </View>
 
-      <View className="overflow-hidden rounded-2xl border border-slate-200">
-        <MapView
-          className="h-[350px] w-full"
-          initialRegion={{
-            ...DEFAULT_REGION,
-            ...(initialLocation
-              ? {
-                  latitude: initialLocation.latitude,
-                  longitude: initialLocation.longitude,
-                }
-              : {}),
+      <View className="h-[350px] overflow-hidden rounded-2xl border border-slate-200">
+        <Mapbox.MapView
+          style={{ flex: 1 }}
+          styleURL={Mapbox.StyleURL.Street}
+          onPress={(event) => {
+            const [longitude, latitude] =
+              event.geometry.coordinates;
+
+            setSelected({ latitude, longitude });
           }}
-          onPress={handleMapPress}
         >
+          <Mapbox.Camera
+            zoomLevel={13}
+            centerCoordinate={[
+              center.longitude,
+              center.latitude,
+            ]}
+          />
+
           {selected && (
-            <Marker coordinate={selected} />
+            <Mapbox.PointAnnotation
+              id="complaint-location"
+              coordinate={[
+                selected.longitude,
+                selected.latitude,
+              ]}
+            >
+              <View
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 11,
+                  backgroundColor: "#059669",
+                  borderWidth: 3,
+                  borderColor: "#FFFFFF",
+                }}
+              />
+            </Mapbox.PointAnnotation>
           )}
-        </MapView>
+        </Mapbox.MapView>
       </View>
 
       <View className="rounded-xl bg-emerald-50 p-3">
@@ -77,7 +90,7 @@ export function ComplaintMap({
         <Text className="text-sm text-slate-700">
           {selected
             ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)}`
-            : 'No location selected yet'}
+            : "No location selected yet"}
         </Text>
       </View>
 
@@ -97,9 +110,7 @@ export function ComplaintMap({
             if (selected) onConfirm(selected);
           }}
           className={`flex-1 items-center rounded-xl px-4 py-3 ${
-            selected
-              ? 'bg-emerald-700'
-              : 'bg-slate-300'
+            selected ? "bg-emerald-700" : "bg-slate-300"
           }`}
         >
           <Text className="font-semibold text-white">

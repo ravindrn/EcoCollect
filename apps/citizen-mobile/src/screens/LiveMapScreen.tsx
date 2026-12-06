@@ -1,82 +1,221 @@
-import { useEffect, useMemo, useRef } from "react";
+
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import * as Location from "expo-location";
+
 import { ScreenContainer } from "../components/ScreenContainer";
 import { AppHeader } from "../components/AppHeader";
 import { LiveVehicleMap } from "../components/LiveVehicleMap";
 import { useAuth } from "../contexts/AuthContext";
 import { useLiveVehicle } from "../hooks/useLiveVehicle";
 
+type CitizenLocation = {
+  latitude: number;
+  longitude: number;
+};
+
 export function LiveMapScreen() {
   const { user } = useAuth();
   const areaId = user?.areaId ?? undefined;
+
   const { data, error, loading } = useLiveVehicle(areaId);
 
-  if (!areaId) {
-    return (
-      <ScreenContainer>
-        <AppHeader onNotificationPress={() => {}} />
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-2 text-2xl font-bold text-slate-900">No route yet</Text>
-          <Text className="text-center text-sm text-slate-500">
-            Register with a place to see the truck on your route.
-          </Text>
-        </View>
-      </ScreenContainer>
-    );
-  }
+  const [citizenLocation, setCitizenLocation] =
+    useState<CitizenLocation | null>(null);
+
+  const [locationStatus, setLocationStatus] = useState<
+    "loading" | "available" | "denied" | "unavailable"
+  >("loading");
+
+  // Get and continuously update the citizen's current GPS location.
+  useEffect(() => {
+    let active = true;
+    let subscription: Location.LocationSubscription | null = null;
+
+    async function startLocationTracking() {
+      try {
+        const permission =
+          await Location.requestForegroundPermissionsAsync();
+
+        if (!active) return;
+
+        if (permission.status !== "granted") {
+          setLocationStatus("denied");
+          return;
+        }
+
+        let gotLocation = false;
+
+        // Get the initial location.
+        try {
+          const position = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+
+          if (!active) return;
+
+          setCitizenLocation({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+
+          setLocationStatus("available");
+          gotLocation = true;
+        } catch {
+          // Continue and try watching for a GPS update.
+        }
+
+        if (!active) return;
+
+        // Keep updating the citizen's location.
+        try {
+          const watcher = await Location.watchPositionAsync(
+            {
+              accuracy: Location.Accuracy.Balanced,
+              timeInterval: 5000,
+              distanceInterval: 5,
+            },
+            (position) => {
+              if (!active) return;
+
+              setCitizenLocation({
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+              });
+
+              setLocationStatus("available");
+            },
+          );
+
+          if (active) {
+            subscription = watcher;
+          } else {
+            watcher.remove();
+          }
+        } catch {
+          if (active && !gotLocation) {
+            setLocationStatus("unavailable");
+          }
+        }
+      } catch {
+        if (active) {
+          setLocationStatus("unavailable");
+        }
+      }
+    }
+
+    void startLocationTracking();
+
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
+  }, []);
 
   return (
     <ScreenContainer>
       <AppHeader onNotificationPress={() => {}} />
+
       <View className="flex-1 px-5 pb-4">
-        {/* Header card */}
+        {/* Area information */}
         <View className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
           <Text className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            {data?.area.name ?? "Your route"}
+            {data?.area.name ?? "EcoCollect Live Map"}
           </Text>
+
           <Text className="mt-1 text-lg font-extrabold text-slate-900">
-            {data?.scheduledToday
-              ? `Collecting today at ${data.schedule?.startTime ?? "—"}`
-              : "No collection today"}
+            {!areaId
+              ? "No collection area assigned"
+              : data?.scheduledToday
+                ? `Collecting today at ${data.schedule?.startTime ?? "—"}`
+                : "No collection today"}
           </Text>
-          {data?.vehicle && (
+
+          {!areaId ? (
+            <Text className="mt-1 text-sm text-slate-600">
+              Your current location is shown below. Register with a collection
+              area to see your assigned truck.
+            </Text>
+          ) : data?.vehicle ? (
             <Text className="mt-1 text-sm text-slate-600">
               🚛 {data.vehicle.plateNumber} · {data.vehicle.name ?? "Tractor"}
             </Text>
-          )}
+          ) : null}
         </View>
 
-        {/* Live status */}
+        {/* Citizen GPS status */}
         <View className="mt-3 flex-row items-center gap-2">
-          <View className={`h-2.5 w-2.5 rounded-full ${data?.isLive ? "bg-emerald-500" : "bg-slate-300"}`} />
+          <View
+            className={`h-2.5 w-2.5 rounded-full ${
+              locationStatus === "available"
+                ? "bg-blue-500"
+                : locationStatus === "denied" ||
+                    locationStatus === "unavailable"
+                  ? "bg-red-500"
+                  : "bg-slate-300"
+            }`}
+          />
+
           <Text className="text-sm font-semibold text-slate-700">
-            {loading ? "Loading…" : error ? "Connection problem" : data?.isLive
-              ? `Live · updated ${timeAgo(data.location?.recordedAt)}`
-              : "Truck not currently transmitting"}
+            {locationStatus === "available"
+              ? "Your location is available"
+              : locationStatus === "denied"
+                ? "Location permission denied"
+                : locationStatus === "unavailable"
+                  ? "Could not get your location"
+                  : "Getting your current location..."}
           </Text>
         </View>
 
-        {/* Map — platform-aware */}
+        {/* Tractor GPS status */}
+        {areaId && (
+          <View className="mt-2 flex-row items-center gap-2">
+            <View
+              className={`h-2.5 w-2.5 rounded-full ${
+                data?.isLive ? "bg-emerald-500" : "bg-slate-300"
+              }`}
+            />
+
+            <Text className="text-sm font-semibold text-slate-700">
+              {loading
+                ? "Loading truck location..."
+                : error
+                  ? "Truck connection problem"
+                  : data?.isLive
+                    ? `Truck live · updated ${timeAgo(data.location?.recordedAt)}`
+                    : "Truck not currently transmitting"}
+            </Text>
+          </View>
+        )}
+
+        {/* Map */}
         <View className="mt-3 flex-1 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          {data?.location ? (
+          {citizenLocation || data?.location ? (
             <LiveVehicleMap
-              latitude={data.location.latitude}
-              longitude={data.location.longitude}
-              isLive={data.isLive}
-              plateNumber={data.vehicle?.plateNumber}
-              speed={data.location.speed}
+              citizenLocation={citizenLocation}
+              vehicleLocation={data?.location ?? null}
+              isLive={data?.isLive ?? false}
+              plateNumber={data?.vehicle?.plateNumber}
+              speed={data?.location?.speed}
             />
           ) : (
-            <View className="flex-1 items-center justify-center">
-              <Text className="text-sm text-slate-500">No location data yet</Text>
+            <View className="flex-1 items-center justify-center px-6">
+              <Text className="text-center text-sm text-slate-500">
+                {locationStatus === "denied"
+                  ? "Allow location permission in your device settings to see your current location."
+                  : locationStatus === "unavailable"
+                    ? "Your current location is unavailable. Please check your GPS and try again."
+                    : "Waiting for your current location..."}
+              </Text>
             </View>
           )}
         </View>
 
-        {error && (
+        {error && areaId && (
           <View className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3">
             <Text className="text-sm text-red-700">
-              Could not load live location. Retrying automatically every 3 seconds.
+              Could not load the truck location. Retrying automatically every
+              3 seconds.
             </Text>
           </View>
         )}
@@ -87,10 +226,13 @@ export function LiveMapScreen() {
 
 function timeAgo(iso?: string): string {
   if (!iso) return "just now";
+
   const diff = Math.max(0, Date.now() - new Date(iso).getTime());
-  const s = Math.floor(diff / 1000);
-  if (s < 5) return "just now";
-  if (s < 60) return `${s}s ago`;
-  const m = Math.floor(s / 60);
-  return `${m}m ago`;
+  const seconds = Math.floor(diff / 1000);
+
+  if (seconds < 5) return "just now";
+  if (seconds < 60) return `${seconds}s ago`;
+
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}m ago`;
 }

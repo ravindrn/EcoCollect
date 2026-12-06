@@ -5,6 +5,142 @@ import { z } from 'zod';
 
 export const driverRoutesRouter = Router();
 
+
+/**
+ * POST /api/v1/routes/me/trip/start
+ * Starts a collection trip for the driver's assigned vehicle.
+ */
+driverRoutesRouter.post(
+  '/me/trip/start',
+  requireAuth,
+  requireRole('DRIVER'),
+  async (req, res, next) => {
+    try {
+      const vehicle = await prisma.vehicle.findFirst({
+        where: {
+          driverId: req.user!.id,
+          isActive: true,
+          areaId: { not: null },
+        },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          plateNumber: true,
+          name: true,
+          areaId: true,
+        },
+      });
+
+      if (!vehicle?.areaId) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'NO_ASSIGNED_VEHICLE',
+            message: 'No active vehicle is assigned to your account',
+          },
+        });
+      }
+
+      const activeTrip = await prisma.vehicleTrip.findFirst({
+        where: {
+          vehicleId: vehicle.id,
+          endedAt: null,
+        },
+      });
+
+      if (activeTrip) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'TRIP_ALREADY_ACTIVE',
+            message: 'A trip is already active for this vehicle',
+          },
+        });
+      }
+
+      const trip = await prisma.vehicleTrip.create({
+        data: {
+          vehicleId: vehicle.id,
+          driverId: req.user!.id,
+          areaId: vehicle.areaId,
+        },
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: {
+          trip,
+          vehicle,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * POST /api/v1/routes/me/trip/end
+ * Ends the currently active trip for the driver's assigned vehicle.
+ */
+driverRoutesRouter.post(
+  '/me/trip/end',
+  requireAuth,
+  requireRole('DRIVER'),
+  async (req, res, next) => {
+    try {
+      const vehicle = await prisma.vehicle.findFirst({
+        where: {
+          driverId: req.user!.id,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      if (!vehicle) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NO_ASSIGNED_VEHICLE',
+            message: 'No active vehicle is assigned to your account',
+          },
+        });
+      }
+
+      const activeTrip = await prisma.vehicleTrip.findFirst({
+        where: {
+          vehicleId: vehicle.id,
+          driverId: req.user!.id,
+          endedAt: null,
+        },
+      });
+
+      if (!activeTrip) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NO_ACTIVE_TRIP',
+            message: 'There is no active trip to end',
+          },
+        });
+      }
+
+      const trip = await prisma.vehicleTrip.update({
+        where: { id: activeTrip.id },
+        data: { endedAt: new Date() },
+      });
+
+      return res.json({
+        success: true,
+        data: { trip },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+
 driverRoutesRouter.get('/me', requireAuth, requireRole('DRIVER', 'ADMIN'), async (req, res, next) =>{
     try{
         const vehicle = await prisma.vehicle.findFirst({

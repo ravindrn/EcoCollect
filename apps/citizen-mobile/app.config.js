@@ -1,13 +1,26 @@
 
 const appJson = require("./app.json");
 
+
 module.exports = ({ config }) => ({
   ...config,
   ...appJson.expo,
 
   plugins: [
-    ...(appJson.expo.plugins ?? []),
+    ...(appJson.expo.plugins ?? []).filter(
+      (plugin) =>
+        plugin !== "expo-font" &&
+        !(Array.isArray(plugin) && plugin[0] === "@rnmapbox/maps")
+    ),
+
     "expo-font",
+
+    [
+      "@rnmapbox/maps",
+      {
+        RNMapboxMapsVersion: "11.33.0",
+      },
+    ],
   ],
 
   android: {
@@ -18,3 +31,4 @@ module.exports = ({ config }) => ({
       appJson.expo.android.googleServicesFile,
   },
 });
+

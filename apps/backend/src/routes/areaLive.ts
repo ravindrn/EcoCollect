@@ -1,11 +1,17 @@
-import { Router } from 'express';
-import { prisma } from '../lib/prisma.js';
-import { requireAuth } from '../middleware/auth.js';
+import { Router } from "express";
+import { prisma } from "../lib/prisma.js";
+import { requireAuth } from "../middleware/auth.js";
 
 export const areaLiveRouter = Router();
 
 const DAY_NAMES = [
-  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
 ];
 
 // A ping is considered "live" if it's this fresh
@@ -30,7 +36,7 @@ const LIVE_THRESHOLD_MS = 30_000;
  *   - location: { latitude, longitude, speed, heading, recordedAt } | null
  *   - isLive: boolean (location exists AND recordedAt < 30s ago)
  */
-areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
+areaLiveRouter.get("/:id/live-vehicle", requireAuth, async (req, res, next) => {
   try {
     const areaId = String(req.params.id);
     const user = req.user!;
@@ -43,12 +49,12 @@ areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
     if (!area) {
       return res.status(404).json({
         success: false,
-        error: { code: 'NOT_FOUND', message: 'Area not found' },
+        error: { code: "NOT_FOUND", message: "Area not found" },
       });
     }
 
     // 2. Authorization
-    if (user.role === 'CITIZEN') {
+    if (user.role === "CITIZEN") {
       const profile = await prisma.citizenProfile.findUnique({
         where: { userId: user.id },
         select: { areaId: true },
@@ -57,10 +63,13 @@ areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
       if (!profile?.areaId || profile.areaId !== areaId) {
         return res.status(403).json({
           success: false,
-          error: { code: 'FORBIDDEN', message: 'You are not registered to this area' },
+          error: {
+            code: "FORBIDDEN",
+            message: "You are not registered to this area",
+          },
         });
       }
-    } else if (user.role === 'DRIVER') {
+    } else if (user.role === "DRIVER") {
       const vehicle = await prisma.vehicle.findFirst({
         where: { driverId: user.id, areaId, isActive: true },
         select: { id: true },
@@ -68,7 +77,10 @@ areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
       if (!vehicle) {
         return res.status(403).json({
           success: false,
-          error: { code: 'FORBIDDEN', message: 'You do not drive in this area' },
+          error: {
+            code: "FORBIDDEN",
+            message: "You do not drive in this area",
+          },
         });
       }
     }
@@ -81,12 +93,26 @@ areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
       select: { dayOfWeek: true, startTime: true },
     });
 
-    // 4. Vehicle in this area (prefer active)
-    const vehicle = await prisma.vehicle.findFirst({
-      where: { areaId, isActive: true },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, plateNumber: true, name: true },
+    // 4. Find the vehicle belonging to an active trip in this area
+    const activeTrip = await prisma.vehicleTrip.findFirst({
+      where: {
+        areaId,
+        endedAt: null,
+        vehicle: { isActive: true },
+      },
+      orderBy: { startedAt: "desc" },
+      include: {
+        vehicle: {
+          select: {
+            id: true,
+            plateNumber: true,
+            name: true,
+          },
+        },
+      },
     });
+
+    const vehicle = activeTrip?.vehicle ?? null;
 
     // 5. Latest location ping
     let location: {
@@ -99,8 +125,11 @@ areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
 
     if (vehicle) {
       location = await prisma.vehicleLocation.findFirst({
-        where: { vehicleId: vehicle.id },
-        orderBy: { recordedAt: 'desc' },
+        where: {
+          vehicleId: vehicle.id,
+          recordedAt: { gte: activeTrip!.startedAt },
+        },
+        orderBy: { recordedAt: "desc" },
         select: {
           latitude: true,
           longitude: true,
@@ -112,7 +141,9 @@ areaLiveRouter.get('/:id/live-vehicle', requireAuth, async (req, res, next) => {
     }
 
     const isLive =
+      !!activeTrip &&
       !!location &&
+      Date.now() - location.recordedAt.getTime() >= 0 &&
       Date.now() - location.recordedAt.getTime() < LIVE_THRESHOLD_MS;
 
     res.json({

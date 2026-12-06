@@ -42,6 +42,52 @@ export async function getMyVehicle(): Promise<DriverVehicle | null> {
   return body.data ?? null
 }
 
+
+type TripResponse = {
+  success: boolean
+  data?: {
+    trip: {
+      id: string
+      vehicleId: string
+      driverId: string
+      areaId: string
+      startedAt: string
+      endedAt: string | null
+    }
+  }
+  error?: {
+    code?: string
+    message?: string
+  }
+}
+
+export async function startVehicleTrip(): Promise<void> {
+  const response = await fetch(`${env.apiBaseUrl}/routes/me/trip/start`, {
+    method: 'POST',
+    headers: await authHeaders(),
+  })
+
+  const body = (await response.json().catch(() => null)) as TripResponse | null
+
+  if (!response.ok) {
+    throw new Error(body?.error?.message ?? 'TRIP_START_FAILED')
+  }
+}
+
+export async function endVehicleTrip(): Promise<void> {
+  const response = await fetch(`${env.apiBaseUrl}/routes/me/trip/end`, {
+    method: 'POST',
+    headers: await authHeaders(),
+  })
+
+  const body = (await response.json().catch(() => null)) as TripResponse | null
+
+  if (!response.ok) {
+    throw new Error(body?.error?.message ?? 'TRIP_END_FAILED')
+  }
+}
+
+
 export type RouteAlertKind = 'OUTSIDE' | 'INSIDE'
 
 export async function postRouteAlert(

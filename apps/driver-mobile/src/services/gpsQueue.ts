@@ -45,6 +45,10 @@ export function queuedPointCount(): number {
   return readQueue().length
 }
 
+export function clearGpsQueue(): void {
+  writeQueue([])
+}
+
 export function latestQueuedPoint(): { latitude: number; longitude: number } | null {
   const points = readQueue()
   const last = points[points.length - 1]

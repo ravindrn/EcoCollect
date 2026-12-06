@@ -1,16 +1,10 @@
-import { useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  useMapEvents,
-} from 'react-leaflet';
-import L from 'leaflet';
 
-import '../../styles/leaflet.css';
+import { useEffect, useRef, useState } from "react";
+import { View, Text, Pressable } from "react-native";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 
-import type { ComplaintLocation } from '../../types/complaint';
+import type { ComplaintLocation } from "../../types/complaint";
 
 type Props = {
   initialLocation?: ComplaintLocation | null;
@@ -23,55 +17,98 @@ const DEFAULT_LOCATION: ComplaintLocation = {
   longitude: 80.221,
 };
 
-function LocationPicker({
-  selected,
-  onSelect,
-}: {
-  selected: ComplaintLocation | null;
-  onSelect: (location: ComplaintLocation) => void;
-}) {
-  useMapEvents({
-    click(event) {
-      onSelect({
-        latitude: event.latlng.lat,
-        longitude: event.latlng.lng,
-      });
-    },
-  });
-
-  return selected ? (
-    <Marker
-      position={[selected.latitude, selected.longitude]}
-      icon={L.divIcon({
-        className: '',
-        html: `
-          <div style="
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: #047857;
-            border: 3px solid white;
-            box-shadow: 0 2px 8px #0005;
-          "></div>
-        `,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-      })}
-    />
-  ) : null;
-}
+const mapboxToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
 export function ComplaintMap({
   initialLocation,
   onConfirm,
   onCancel,
 }: Props) {
+  const mapContainer = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markerRef = useRef<mapboxgl.Marker | null>(null);
+
   const [selected, setSelected] =
     useState<ComplaintLocation | null>(
-      initialLocation ?? null,
+      initialLocation ?? null
     );
 
-  const center = selected ?? DEFAULT_LOCATION;
+  const center = initialLocation ?? DEFAULT_LOCATION;
+
+  // Create the Mapbox map and handle map clicks.
+  useEffect(() => {
+    if (!mapContainer.current || !mapboxToken) return;
+
+    mapboxgl.accessToken = mapboxToken;
+
+    const map = new mapboxgl.Map({
+      container: mapContainer.current,
+      style: "mapbox://styles/mapbox/streets-v12",
+      center: [center.longitude, center.latitude],
+      zoom: 13,
+    });
+
+    map.addControl(new mapboxgl.NavigationControl(), "top-right");
+
+    map.on("click", (event) => {
+      setSelected({
+        latitude: event.lngLat.lat,
+        longitude: event.lngLat.lng,
+      });
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Update the selected location marker.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!selected) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      return;
+    }
+
+    if (!markerRef.current) {
+      const element = document.createElement("div");
+
+      element.style.cssText = `
+        width:22px;
+        height:22px;
+        border-radius:50%;
+        background:#047857;
+        border:3px solid white;
+        box-shadow:0 2px 8px #0005;
+      `;
+
+      markerRef.current = new mapboxgl.Marker({
+        element,
+        anchor: "center",
+      }).addTo(map);
+    }
+
+    markerRef.current.setLngLat([
+      selected.longitude,
+      selected.latitude,
+    ]);
+  }, [selected]);
+
+  if (!mapboxToken) {
+    return (
+      <View className="flex-1 p-4">
+        <Text>Mapbox access token is missing.</Text>
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 gap-4 rounded-2xl bg-white p-4">
@@ -86,22 +123,14 @@ export function ComplaintMap({
       </View>
 
       <View className="h-[350px] overflow-hidden rounded-2xl border border-slate-200">
-        <MapContainer
-          center={[center.latitude, center.longitude]}
-          zoom={13}
-          className="h-full w-full"
-          style={{ height: '100%', width: '100%' }}
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
-          <LocationPicker
-            selected={selected}
-            onSelect={setSelected}
-          />
-        </MapContainer>
+        <div
+          ref={mapContainer}
+          style={{
+            width: "100%",
+            height: "100%",
+            minHeight: 350,
+          }}
+        />
       </View>
 
       <View className="rounded-xl bg-emerald-50 p-3">
@@ -112,7 +141,7 @@ export function ComplaintMap({
         <Text className="text-sm text-slate-700">
           {selected
             ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)}`
-            : 'Click the map to select a location'}
+            : "Click the map to select a location"}
         </Text>
       </View>
 
@@ -132,9 +161,7 @@ export function ComplaintMap({
             if (selected) onConfirm(selected);
           }}
           className={`flex-1 items-center rounded-xl px-4 py-3 ${
-            selected
-              ? 'bg-emerald-700'
-              : 'bg-slate-300'
+            selected ? "bg-emerald-700" : "bg-slate-300"
           }`}
         >
           <Text className="font-semibold text-white">
