@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+.env.*
+*.csv
+optimization_result.json
+optimized_routes_map.html
