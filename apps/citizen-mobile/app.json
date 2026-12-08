@@ -1,4 +1,4 @@
-{
+﻿{
   "expo": {
     "name": "EcoCollect Citizen",
     "slug": "ecocollect-citizen",
@@ -30,7 +30,7 @@
       "output": "single"
     },
     "extra": {
-      "apiBaseUrl": "http://192.168.1.5:4000/api/v1",
+      "apiBaseUrl": "http://10.227.192.220:4000/api/v1",
       "apiBaseUrlWeb": "http://localhost:4000/api/v1",
       "eas": {
         "projectId": "095e90c6-9951-420a-8ad9-cc3a39ac5aac"
