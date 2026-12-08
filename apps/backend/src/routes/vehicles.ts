@@ -15,10 +15,30 @@ vehiclesRouter.get(
   requireRole("DRIVER", "ADMIN"),
   async (req, res, next) => {
     try {
-      const vehicle = await prisma.vehicle.findFirst({
-        where: { driverId: req.user!.id, isActive: true },
-        orderBy: { createdAt: "asc" },
+      const vehicles = await prisma.vehicle.findMany({
+        where: {
+          driverId: req.user!.id,
+          isActive: true,
+          areaId: { not: null },
+        },
+        take: 2,
       });
+
+      if (vehicles.length === 0) {
+        return res.json({ success: true, data: null });
+      }
+
+      if (vehicles.length > 1) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: "MULTIPLE_ASSIGNED_VEHICLES",
+            message: "Multiple active vehicles are assigned to your account",
+          },
+        });
+      }
+
+      const vehicle = vehicles[0];
 
       if (!vehicle) {
         return res.json({ success: true, data: null });

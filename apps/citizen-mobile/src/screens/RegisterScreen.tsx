@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
   Modal,
   Pressable,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -193,10 +194,10 @@ export function RegisterScreen({ navigation }: Props) {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scroll={Platform.OS === "web"}>
       <View style={styles.header}>
         <View style={styles.logo}>
-          <Text style={styles.logoEmoji}>♻️</Text>
+          <Text style={styles.logoEmoji}>â™»ï¸</Text>
         </View>
         <Text style={styles.title}>Create account</Text>
         <Text style={styles.subtitle}>
@@ -290,7 +291,7 @@ export function RegisterScreen({ navigation }: Props) {
               </Text>
             )}
           </View>
-          <Text style={styles.dropdownArrow}>▼</Text>
+          <Text style={styles.dropdownArrow}>â–¼</Text>
         </Pressable>
 
         {fieldErrors.place ? (
@@ -396,7 +397,7 @@ export function RegisterScreen({ navigation }: Props) {
                         </View>
 
                         {selectedPlace?.id === item.id && (
-                          <Text style={styles.selectedMark}>âœ“</Text>
+                          <Text style={styles.selectedMark}>Ã¢Å“â€œ</Text>
                         )}
                       </Pressable>
                     ))}
@@ -622,3 +623,4 @@ const styles = StyleSheet.create({
   footerText: { color: colors.textSecondary, fontSize: 14 },
   link: { color: colors.primary, fontWeight: "700", fontSize: 14 },
 });
+

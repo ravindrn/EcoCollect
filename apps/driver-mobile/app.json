@@ -1,4 +1,4 @@
-
+﻿
 {
   "expo": {
     "name": "EcoCollect Driver",
@@ -56,7 +56,8 @@
     "extra": {
       "apiBaseUrl": "http://172.25.80.1:4000/api/v1",
       "apiBaseUrlWeb": "http://localhost:4000/api/v1",
-      "apiBaseUrlAndroid": "http://10.0.2.2:4000/api/v1"
+      "apiBaseUrlAndroid": "http://10.227.192.220:4000/api/v1"
     }
   }
 }
+

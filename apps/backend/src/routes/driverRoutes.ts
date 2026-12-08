@@ -16,13 +16,13 @@ driverRoutesRouter.post(
   requireRole('DRIVER'),
   async (req, res, next) => {
     try {
-      const vehicle = await prisma.vehicle.findFirst({
+      const vehicles = await prisma.vehicle.findMany({
         where: {
           driverId: req.user!.id,
           isActive: true,
           areaId: { not: null },
         },
-        orderBy: { createdAt: 'asc' },
+        take: 2,
         select: {
           id: true,
           plateNumber: true,
@@ -31,7 +31,7 @@ driverRoutesRouter.post(
         },
       });
 
-      if (!vehicle?.areaId) {
+      if (vehicles.length === 0) {
         return res.status(403).json({
           success: false,
           error: {
@@ -41,19 +41,32 @@ driverRoutesRouter.post(
         });
       }
 
-      const activeTrip = await prisma.vehicleTrip.findFirst({
+      if (vehicles.length > 1) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'MULTIPLE_ASSIGNED_VEHICLES',
+            message: 'Multiple active vehicles are assigned to your account',
+          },
+        });
+      }
+
+      const vehicle = vehicles[0]!;
+
+      const activeTrips = await prisma.vehicleTrip.findMany({
         where: {
-          vehicleId: vehicle.id,
+          driverId: req.user!.id,
           endedAt: null,
         },
+        take: 1,
       });
 
-      if (activeTrip) {
+      if (activeTrips.length > 0) {
         return res.status(409).json({
           success: false,
           error: {
             code: 'TRIP_ALREADY_ACTIVE',
-            message: 'A trip is already active for this vehicle',
+            message: 'You already have an active trip',
           },
         });
       }
@@ -62,7 +75,7 @@ driverRoutesRouter.post(
         data: {
           vehicleId: vehicle.id,
           driverId: req.user!.id,
-          areaId: vehicle.areaId,
+          areaId: vehicle.areaId!,
         },
       });
 
@@ -78,7 +91,6 @@ driverRoutesRouter.post(
     }
   },
 );
-
 /**
  * POST /api/v1/routes/me/trip/end
  * Ends the currently active trip for the driver's assigned vehicle.
@@ -89,33 +101,15 @@ driverRoutesRouter.post(
   requireRole('DRIVER'),
   async (req, res, next) => {
     try {
-      const vehicle = await prisma.vehicle.findFirst({
+      const activeTrips = await prisma.vehicleTrip.findMany({
         where: {
-          driverId: req.user!.id,
-          isActive: true,
-        },
-        select: { id: true },
-      });
-
-      if (!vehicle) {
-        return res.status(404).json({
-          success: false,
-          error: {
-            code: 'NO_ASSIGNED_VEHICLE',
-            message: 'No active vehicle is assigned to your account',
-          },
-        });
-      }
-
-      const activeTrip = await prisma.vehicleTrip.findFirst({
-        where: {
-          vehicleId: vehicle.id,
           driverId: req.user!.id,
           endedAt: null,
         },
+        take: 2,
       });
 
-      if (!activeTrip) {
+      if (activeTrips.length === 0) {
         return res.status(404).json({
           success: false,
           error: {
@@ -124,6 +118,18 @@ driverRoutesRouter.post(
           },
         });
       }
+
+      if (activeTrips.length > 1) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'MULTIPLE_ACTIVE_TRIPS',
+            message: 'Multiple active trips exist for your account',
+          },
+        });
+      }
+
+      const activeTrip = activeTrips[0]!;
 
       const trip = await prisma.vehicleTrip.update({
         where: { id: activeTrip.id },
@@ -140,50 +146,77 @@ driverRoutesRouter.post(
   },
 );
 
+driverRoutesRouter.get('/me', requireAuth, requireRole('DRIVER', 'ADMIN'), async (req, res, next) => {
+  try {
+    const vehicles = await prisma.vehicle.findMany({
+      where: {
+        driverId: req.user!.id,
+        isActive: true,
+        areaId: { not: null },
+      },
+      take: 2,
+    });
 
-driverRoutesRouter.get('/me', requireAuth, requireRole('DRIVER', 'ADMIN'), async (req, res, next) =>{
-    try{
-        const vehicle = await prisma.vehicle.findFirst({
-            where: { driverId: req.user!.id, isActive: true, areaId: { not: null} },
-            orderBy: { createdAt: 'asc'},
-        });
-
-        if (!vehicle?.areaId) {
-            return res.json({ success: true, data: null });
-        }
-
-        const schedule = await prisma.routeSchedule.findUnique({
-            where: { areaId_dayOfWeek: { areaId: vehicle.areaId, dayOfWeek: new Date().getDay() } },
-            include: {
-                area: true,
-                stops: { orderBy: { order: 'asc'}, include: { place: true} },
-            },
-        });
-
-        if (!schedule) {
-            return res.json({ success: true, data: null });
-        }
-
-        res.json({
-            success: true,
-            data: {
-                routeId: schedule.area.id,
-                routeName: schedule.area.name,
-                startTime: schedule.startTime,
-                vehicle: { id: vehicle.id, plateNumber: vehicle.plateNumber, name: vehicle.name },
-                stops: schedule.stops.map((stop) => ({
-                    id: stop.id,
-                    order: stop.order,
-                    placeId: stop.place.id,
-                    name: stop.place.name,
-                    latitude: stop.place.latitude,
-                    longitude: stop.place.longitude,
-                })),
-            },
-        });
-    } catch (err) {
-        next(err);
+    if (vehicles.length === 0) {
+      return res.json({ success: true, data: null });
     }
+
+    if (vehicles.length > 1) {
+      return res.status(409).json({
+        success: false,
+        error: {
+          code: 'MULTIPLE_ASSIGNED_VEHICLES',
+          message: 'Multiple active vehicles are assigned to your account',
+        },
+      });
+    }
+
+    const vehicle = vehicles[0]!;
+
+    const schedule = await prisma.routeSchedule.findUnique({
+      where: {
+        areaId_dayOfWeek: {
+          areaId: vehicle.areaId!,
+          dayOfWeek: new Date().getDay(),
+        },
+      },
+      include: {
+        area: true,
+        stops: {
+          orderBy: { order: 'asc' },
+          include: { place: true },
+        },
+      },
+    });
+
+    if (!schedule) {
+      return res.json({ success: true, data: null });
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        routeId: schedule.area.id,
+        routeName: schedule.area.name,
+        startTime: schedule.startTime,
+        vehicle: {
+          id: vehicle.id,
+          plateNumber: vehicle.plateNumber,
+          name: vehicle.name,
+        },
+        stops: schedule.stops.map((stop) => ({
+          id: stop.id,
+          order: stop.order,
+          placeId: stop.place.id,
+          name: stop.place.name,
+          latitude: stop.place.latitude,
+          longitude: stop.place.longitude,
+        })),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 /**
