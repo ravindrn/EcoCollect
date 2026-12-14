@@ -93,6 +93,49 @@ areaLiveRouter.get("/:id/live-vehicle", requireAuth, async (req, res, next) => {
       select: { dayOfWeek: true, startTime: true },
     });
 
+    // 4. Today's route with ordered stops
+    const routeSchedule = await prisma.routeSchedule.findUnique({
+      where: {
+        areaId_dayOfWeek: {
+          areaId,
+          dayOfWeek: todayDow,
+        },
+      },
+      select: {
+        startTime: true,
+        stops: {
+          orderBy: { order: "asc" },
+          select: {
+            id: true,
+            order: true,
+            place: {
+              select: {
+                id: true,
+                name: true,
+                latitude: true,
+                longitude: true,
+                locationStatus: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const routeStops = (routeSchedule?.stops ?? [])
+      .filter(
+        (stop) =>
+          stop.place.latitude !== null &&
+          stop.place.longitude !== null &&
+          Number.isFinite(stop.place.latitude) &&
+          Number.isFinite(stop.place.longitude),
+      )
+      .map((stop) => ({
+        id: stop.id,
+        order: stop.order,
+        place: stop.place,
+      }));
+
     // 4. Find the vehicle belonging to an active trip in this area
     const activeTrip = await prisma.vehicleTrip.findFirst({
       where: {
@@ -154,6 +197,15 @@ areaLiveRouter.get("/:id/live-vehicle", requireAuth, async (req, res, next) => {
         schedule: schedule
           ? { startTime: schedule.startTime, dayName: DAY_NAMES[todayDow] }
           : null,
+
+        route:
+          activeTrip && routeSchedule
+            ? {
+                startTime: routeSchedule.startTime,
+                stops: routeStops,
+              }
+            : null,
+
         vehicle,
         location,
         isLive,

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import * as Location from "expo-location";
@@ -8,6 +7,7 @@ import { AppHeader } from "../components/AppHeader";
 import { LiveVehicleMap } from "../components/LiveVehicleMap";
 import { useAuth } from "../contexts/AuthContext";
 import { useLiveVehicle } from "../hooks/useLiveVehicle";
+import { useCollectionRoute } from "../hooks/useCollectionRoute";
 
 type CitizenLocation = {
   latitude: number;
@@ -19,6 +19,14 @@ export function LiveMapScreen() {
   const areaId = user?.areaId ?? undefined;
 
   const { data, error, loading } = useLiveVehicle(areaId);
+
+  const routePoints = (data?.route?.stops ?? []).map((stop) => ({
+    latitude: stop.place.latitude,
+    longitude: stop.place.longitude,
+  }));
+
+  const { geometry: routeGeometry, error: routeError } =
+    useCollectionRoute(routePoints);
 
   const [citizenLocation, setCitizenLocation] =
     useState<CitizenLocation | null>(null);
@@ -34,8 +42,7 @@ export function LiveMapScreen() {
 
     async function startLocationTracking() {
       try {
-        const permission =
-          await Location.requestForegroundPermissionsAsync();
+        const permission = await Location.requestForegroundPermissionsAsync();
 
         if (!active) return;
 
@@ -190,13 +197,14 @@ export function LiveMapScreen() {
 
         {/* Map */}
         <View className="mt-3 flex-1 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          {citizenLocation || data?.location ? (
+          {citizenLocation || data?.location || routeGeometry ? (
             <LiveVehicleMap
               citizenLocation={citizenLocation}
               vehicleLocation={data?.location ?? null}
               isLive={data?.isLive ?? false}
               plateNumber={data?.vehicle?.plateNumber}
               speed={data?.location?.speed}
+              routeGeometry={routeGeometry}
             />
           ) : (
             <View className="flex-1 items-center justify-center px-6">
@@ -214,8 +222,8 @@ export function LiveMapScreen() {
         {error && areaId && (
           <View className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3">
             <Text className="text-sm text-red-700">
-              Could not load the truck location. Retrying automatically every
-              3 seconds.
+              Could not load the truck location. Retrying automatically every 3
+              seconds.
             </Text>
           </View>
         )}

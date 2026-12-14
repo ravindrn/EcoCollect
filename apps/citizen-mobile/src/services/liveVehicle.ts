@@ -24,10 +24,28 @@ export type LiveVehicleSchedule = {
   dayName: string;
 };
 
+export type LiveVehicleRouteStop = {
+  id: string;
+  order: number;
+  place: {
+    id: string;
+    name: string;
+    latitude: number;
+    longitude: number;
+    locationStatus: string;
+  };
+};
+
+export type LiveVehicleRoute = {
+  startTime: string;
+  stops: LiveVehicleRouteStop[];
+};
+
 export type LiveVehicleResponse = {
   area: LiveVehicleArea;
   scheduledToday: boolean;
   schedule: LiveVehicleSchedule | null;
+  route: LiveVehicleRoute | null;
   vehicle: LiveVehicleVehicle | null;
   location: LiveVehicleLocation | null;
   isLive: boolean;
@@ -38,7 +56,9 @@ export type LiveVehicleResponse = {
  * Fetch the live vehicle for an area.
  * Requires auth. Citizens can only access their own area.
  */
-export async function getLiveVehicle(areaId: string): Promise<LiveVehicleResponse> {
+export async function getLiveVehicle(
+  areaId: string,
+): Promise<LiveVehicleResponse> {
   return api.get<LiveVehicleResponse>(`/areas/${areaId}/live-vehicle`, {
     auth: true,
   });

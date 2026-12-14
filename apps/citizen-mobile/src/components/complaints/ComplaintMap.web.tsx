@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { View, Text, Pressable } from "react-native";
 import mapboxgl from "mapbox-gl";
@@ -19,19 +18,14 @@ const DEFAULT_LOCATION: ComplaintLocation = {
 
 const mapboxToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
-export function ComplaintMap({
-  initialLocation,
-  onConfirm,
-  onCancel,
-}: Props) {
+export function ComplaintMap({ initialLocation, onConfirm, onCancel }: Props) {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markerRef = useRef<mapboxgl.Marker | null>(null);
 
-  const [selected, setSelected] =
-    useState<ComplaintLocation | null>(
-      initialLocation ?? null
-    );
+  const [selected, setSelected] = useState<ComplaintLocation | null>(
+    initialLocation ?? null,
+  );
 
   const center = initialLocation ?? DEFAULT_LOCATION;
 
@@ -93,13 +87,12 @@ export function ComplaintMap({
       markerRef.current = new mapboxgl.Marker({
         element,
         anchor: "center",
-      }).addTo(map);
+      })
+        .setLngLat([selected.longitude, selected.latitude])
+        .addTo(map);
     }
 
-    markerRef.current.setLngLat([
-      selected.longitude,
-      selected.latitude,
-    ]);
+    markerRef.current.setLngLat([selected.longitude, selected.latitude]);
   }, [selected]);
 
   if (!mapboxToken) {
@@ -150,9 +143,7 @@ export function ComplaintMap({
           onPress={onCancel}
           className="flex-1 items-center rounded-xl border border-slate-300 bg-white px-4 py-3"
         >
-          <Text className="font-semibold text-slate-700">
-            Cancel
-          </Text>
+          <Text className="font-semibold text-slate-700">Cancel</Text>
         </Pressable>
 
         <Pressable
@@ -164,9 +155,7 @@ export function ComplaintMap({
             selected ? "bg-emerald-700" : "bg-slate-300"
           }`}
         >
-          <Text className="font-semibold text-white">
-            Confirm Location
-          </Text>
+          <Text className="font-semibold text-white">Confirm Location</Text>
         </Pressable>
       </View>
     </View>

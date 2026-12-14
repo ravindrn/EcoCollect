@@ -1,5 +1,7 @@
+
 import { View, Text } from "react-native";
 import Mapbox from "@rnmapbox/maps";
+import type { RouteGeometry } from "../services/directions";
 
 type MapLocation = {
   latitude: number;
@@ -12,6 +14,7 @@ type Props = {
   isLive: boolean;
   plateNumber?: string;
   speed?: number | null;
+  routeGeometry: RouteGeometry | null;
 };
 
 const mapboxToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
@@ -26,8 +29,21 @@ export function LiveVehicleMap({
   isLive,
   plateNumber,
   speed,
+  routeGeometry,
 }: Props) {
-  const center = citizenLocation ?? vehicleLocation;
+  const firstRoutePoint = routeGeometry?.coordinates[0];
+  const lastRoutePoint =
+    routeGeometry?.coordinates[routeGeometry.coordinates.length - 1];
+
+  const center =
+    citizenLocation ??
+    vehicleLocation ??
+    (firstRoutePoint
+      ? {
+          longitude: firstRoutePoint[0],
+          latitude: firstRoutePoint[1],
+        }
+      : null);
 
   if (!center) return null;
 
@@ -39,52 +55,134 @@ export function LiveVehicleMap({
       scaleBarEnabled={false}
     >
       <Mapbox.Camera
-        zoomLevel={14}
+        zoomLevel={12}
         centerCoordinate={[center.longitude, center.latitude]}
         animationMode="flyTo"
         animationDuration={500}
       />
 
+      {routeGeometry && (
+        <Mapbox.ShapeSource
+          id="collection-route-source"
+          shape={routeGeometry}
+        >
+          <Mapbox.LineLayer
+            id="collection-route-line"
+            style={{
+              lineColor: "#0D9488",
+              lineWidth: 5,
+              lineOpacity: 0.9,
+              lineCap: "round",
+              lineJoin: "round",
+            }}
+          />
+        </Mapbox.ShapeSource>
+      )}
+
+      {/* START MARKER */}
+      {firstRoutePoint && (
+        <Mapbox.PointAnnotation
+          id="collection-route-start"
+          coordinate={firstRoutePoint}
+          title="Start Point"
+        >
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: "#16A34A",
+              borderWidth: 3,
+              borderColor: "#FFFFFF",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "bold" }}>
+              S
+            </Text>
+          </View>
+        </Mapbox.PointAnnotation>
+      )}
+
+      {/* END MARKER */}
+      {lastRoutePoint && (
+        <Mapbox.PointAnnotation
+          id="collection-route-end"
+          coordinate={lastRoutePoint}
+          title="End Point"
+        >
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: "#DC2626",
+              borderWidth: 3,
+              borderColor: "#FFFFFF",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "bold" }}>
+              E
+            </Text>
+          </View>
+        </Mapbox.PointAnnotation>
+      )}
+
       {citizenLocation && (
         <Mapbox.PointAnnotation
           id="citizen-location"
-          coordinate={[citizenLocation.longitude, citizenLocation.latitude]}
+          coordinate={[
+            citizenLocation.longitude,
+            citizenLocation.latitude,
+          ]}
+          title="Your location"
         >
-          <Mapbox.MarkerView
-            coordinate={[citizenLocation.longitude, citizenLocation.latitude]}
-          >
-            <Mapbox.UserLocation visible androidRenderMode="normal" />
-          </Mapbox.MarkerView>
+          <View
+            style={{
+              width: 20,
+              height: 20,
+              borderRadius: 10,
+              backgroundColor: "#2563EB",
+              borderWidth: 3,
+              borderColor: "#FFFFFF",
+            }}
+          />
         </Mapbox.PointAnnotation>
       )}
 
       {vehicleLocation && (
         <Mapbox.PointAnnotation
           id="collection-truck"
-          coordinate={[vehicleLocation.longitude, vehicleLocation.latitude]}
+          coordinate={[
+            vehicleLocation.longitude,
+            vehicleLocation.latitude,
+          ]}
           title={plateNumber ?? "Collection Truck"}
           snippet={
-            isLive ? `Live · ${speed ?? 0} km/h` : "Last recorded location"
+            isLive
+              ? `Live · ${speed ?? 0} km/h`
+              : "Last recorded location"
           }
         >
-          <Mapbox.MarkerView
-            coordinate={[vehicleLocation.longitude, vehicleLocation.latitude]}
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: isLive ? "#16A34A" : "#6B7280",
+              borderWidth: 3,
+              borderColor: "#FFFFFF",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                backgroundColor: isLive ? "#16A34A" : "#6B7280",
-                borderWidth: 3,
-                borderColor: "#FFFFFF",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ color: "#FFFFFF", fontSize: 17 }}>🚛</Text>
-            </View>
-          </Mapbox.MarkerView>
+            <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "bold" }}>
+              TR
+            </Text>
+          </View>
         </Mapbox.PointAnnotation>
       )}
     </Mapbox.MapView>
