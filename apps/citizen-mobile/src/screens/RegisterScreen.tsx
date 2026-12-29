@@ -4,7 +4,6 @@ import {
   ScrollView,
   Modal,
   Pressable,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -194,7 +193,7 @@ export function RegisterScreen({ navigation }: Props) {
   };
 
   return (
-    <ScreenContainer scroll={Platform.OS === "web"}>
+    <ScreenContainer scroll>
       <View style={styles.header}>
         <View style={styles.logo}>
           <Text style={styles.logoEmoji}>â™»ï¸</Text>

@@ -136,6 +136,13 @@ async function ensureLocationPermission(): Promise<void> {
 }
 
 function toFix(location: Location.LocationObject): Fix {
+  console.log("[GPS DEBUG] Raw location:", {
+    latitude: location.coords.latitude,
+    longitude: location.coords.longitude,
+    accuracy: location.coords.accuracy,
+    timestamp: new Date(location.timestamp).toISOString(),
+  });
+
   const speed = location.coords.speed;
 
   return {
