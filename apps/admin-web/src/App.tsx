@@ -13,6 +13,9 @@ import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { RoutesPage } from './pages/RoutesPage';
 import { RouteDetailPage } from './pages/RouteDetailPage';
 import WastePrediction from './pages/WastePrediction';
+import { SmartBinsPage } from './pages/SmartBinsPage';
+import { AreasPage } from './pages/AreasPage';
+import { BinReportPublicPage } from './pages/BinReportPublicPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, initializing } = useAuth();
@@ -40,10 +43,8 @@ function LoginRoute() {
   return <LoginPage />;
 }
 
-export default function App() {
+function AdminRoutes() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
 
@@ -64,11 +65,22 @@ export default function App() {
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="live-map" element={<LiveMapPage />} />
             <Route path="/waste-prediction" element={<WastePrediction />} />
+            <Route path="smart-bins" element={<SmartBinsPage />} />
+            <Route path="areas" element={<AreasPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </AuthProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/report/bin/:publicId" element={<BinReportPublicPage />} />
+        <Route path="*" element={<AuthProvider><AdminRoutes /></AuthProvider>} />
+      </Routes>
     </BrowserRouter>
   );
 }

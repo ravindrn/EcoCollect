@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -23,6 +25,7 @@ model User {
   complaints             Complaint[]
   notificationPreference NotificationPreference?
   vehicles               Vehicle[]
+  binReportChanges       BinReportHistory[]
 
   @@index([role])
   @@index([createdAt])
@@ -88,6 +91,7 @@ model Area {
   communityUpdates    CommunityUpdate[]
   places              Place[]
   routeSchedules      RouteSchedule[]
+  wasteBins           WasteBin[]
 
   @@map("areas")
 }
@@ -256,6 +260,7 @@ model Place {
   citizenProfiles CitizenProfile[]
   area            Area             @relation(fields: [areaId], references: [id])
   routeStops      RouteStop[]
+  wasteBins       WasteBin[]
 
   @@index([areaId])
   @@index([name])
@@ -303,4 +308,92 @@ model MonthlyWasteLoad {
   status      String   @default("confirmed")
   
   @@map("monthly_waste_loads")
+}
+
+enum BinWasteType {
+  GENERAL
+  DEGRADABLE
+  NON_DEGRADABLE
+  RECYCLABLE
+}
+
+enum BinIssueType {
+  OVERFLOWING
+  DAMAGED
+  SCATTERED_WASTE
+  MISSED_COLLECTION
+  MISSING
+  OTHER
+}
+
+model WasteBin {
+  id         String       @id @default(uuid()) @db.Uuid
+  publicId   String       @unique @default(uuid()) @map("public_id") @db.Uuid
+  code       String       @unique @db.VarChar(32)
+  areaId     String       @map("area_id") @db.Uuid
+  placeId    String?      @map("place_id") @db.Uuid
+  landmark   String       @db.VarChar(160)
+  wasteType  BinWasteType @map("waste_type")
+  latitude   Float?
+  longitude  Float?
+  isActive   Boolean      @default(true) @map("is_active")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  area       Area         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  place      Place?       @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  reports    BinReport[]
+
+  @@index([areaId, isActive])
+  @@index([placeId])
+  @@map("waste_bins")
+}
+
+model BinReport {
+  id          String          @id @default(uuid()) @db.Uuid
+  binId       String          @map("bin_id") @db.Uuid
+  issueType   BinIssueType    @map("issue_type")
+  description String?         @db.VarChar(1000)
+  status      ComplaintStatus @default(PENDING)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  resolvedAt  DateTime?       @map("resolved_at")
+  bin         WasteBin        @relation(fields: [binId], references: [id], onDelete: Restrict)
+  history     BinReportHistory[]
+  photos      BinReportPhoto[]
+
+  @@index([binId, createdAt])
+  @@index([status, createdAt])
+  @@map("bin_reports")
+}
+
+model BinReportHistory {
+  id             String           @id @default(uuid()) @db.Uuid
+  reportId       String           @map("report_id") @db.Uuid
+  previousStatus ComplaintStatus? @map("previous_status")
+  newStatus      ComplaintStatus  @map("new_status")
+  changedBy      String?          @map("changed_by") @db.Uuid
+  remarks        String?          @db.VarChar(500)
+  changedAt      DateTime         @default(now()) @map("changed_at")
+  report         BinReport        @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  actor          User?            @relation(fields: [changedBy], references: [id], onDelete: SetNull)
+
+  @@index([reportId, changedAt])
+  @@index([changedBy])
+  @@map("bin_report_history")
+}
+
+
+model BinReportPhoto {
+  id        String    @id @default(uuid()) @db.Uuid
+  reportId  String    @map("report_id") @db.Uuid
+  position  Int
+  width     Int
+  height    Int
+  byteSize  Int       @map("byte_size")
+  content   Bytes     @db.ByteA
+  createdAt DateTime  @default(now()) @map("created_at")
+  report    BinReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
+  @@unique([reportId, position])
+  @@map("bin_report_photos")
 }

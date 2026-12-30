@@ -6,6 +6,8 @@ import { IconMap, type IconKey } from './SidebarIcons';
 const links: { to: string; label: string; icon: IconKey }[] = [
   { to: '/', label: 'Dashboard', icon: 'dashboard' },
   { to: '/complaints', label: 'Complaints', icon: 'complaints' },
+  { to: '/smart-bins', label: 'Smart Bins', icon: 'complaints' },
+  { to: '/areas', label: 'Areas & Places', icon: 'areas' },
   { to: '/users', label: 'Users', icon: 'users' },
   { to: '/routes', label: 'Routes', icon: 'routes' },
   { to: '/announcements', label: 'Announcements', icon: 'announcements' },

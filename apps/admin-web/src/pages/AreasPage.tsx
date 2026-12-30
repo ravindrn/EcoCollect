@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { PlacesPanel } from './PlacesPanel';
+import './bins.css';
 import {
   getAreasAdmin,
   createArea,
   updateArea,
-  deleteArea,
   type AdminArea,
 } from '../services/adminApi';
 import { ApiError } from '../services/http';
@@ -20,6 +22,8 @@ type ModalState =
   | { kind: 'edit'; area: AdminArea };
 
 export function AreasPage() {
+  const [params, setParams] = useSearchParams();
+  const placesTab = params.get('tab') === 'places';
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [modal, setModal] = useState<ModalState>({ kind: 'closed' });
   const [actionId, setActionId] = useState<string | null>(null);
@@ -42,25 +46,15 @@ export function AreasPage() {
   }, []);
 
   const handleToggle = async (a: AdminArea) => {
+    if (a.isActive && !window.confirm(
+      'Deactivate ' + a.name + '? Public bin reports in this area will be unavailable until it is reactivated. Existing records will be retained.',
+    )) return;
     setActionId(a.id);
     try {
       await updateArea(a.id, { isActive: !a.isActive });
       await load();
     } catch (err) {
       window.alert(err instanceof ApiError ? err.message : 'Failed');
-    } finally {
-      setActionId(null);
-    }
-  };
-
-  const handleDelete = async (a: AdminArea) => {
-    if (!window.confirm(`Delete area "${a.name}"?`)) return;
-    setActionId(a.id);
-    try {
-      await deleteArea(a.id);
-      await load();
-    } catch (err) {
-      window.alert(err instanceof ApiError ? err.message : 'Delete failed');
     } finally {
       setActionId(null);
     }
@@ -86,13 +80,17 @@ export function AreasPage() {
               margin: 0,
             }}
           >
-            Areas
+            Area &amp; Location Management
           </h2>
           <p style={{ color: colors.textSecondary, marginTop: 6, fontSize: 14 }}>
-            Areas citizens can select during registration.
+            Manage wards, roads and places for citizen registration and QR bin reporting.
           </p>
         </div>
-        <button
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Link to="/smart-bins" style={{ ...smallBtn(colors.primary), padding: '10px 16px', textDecoration: 'none', fontSize: 14 }}>
+          Smart Bins
+        </Link>
+        {!placesTab && <button
           onClick={() => setModal({ kind: 'create' })}
           style={{
             background: colors.primary,
@@ -106,8 +104,14 @@ export function AreasPage() {
           }}
         >
           + New area
-        </button>
+        </button>}
+        </div>
       </section>
+
+      <div className="bin-admin"><div className="bin-tabs" aria-label="Area management sections">
+        <button className={!placesTab ? 'active' : ''} aria-pressed={!placesTab} onClick={() => setParams({})}>Areas</button>
+        <button className={placesTab ? 'active' : ''} aria-pressed={placesTab} onClick={() => setParams({ tab: 'places' })}>Roads &amp; places</button>
+      </div></div>
 
       {state.kind === 'loading' && (
         <p style={{ color: colors.textSecondary }}>Loading…</p>
@@ -129,7 +133,9 @@ export function AreasPage() {
         </div>
       )}
 
-      {state.kind === 'ok' && (
+      {state.kind === 'ok' && placesTab && <PlacesPanel areas={state.areas} initialArea={params.get('areaId') ?? undefined} />}
+
+      {state.kind === 'ok' && !placesTab && (
         <div
           style={{
             background: colors.surface,
@@ -180,19 +186,13 @@ export function AreasPage() {
                       >
                         Edit
                       </button>
+                      <button onClick={() => setParams({ tab: 'places', areaId: a.id })} style={smallBtn(colors.primary)}>Roads / places</button>
                       <button
                         onClick={() => handleToggle(a)}
                         disabled={actionId === a.id}
                         style={smallBtn(a.isActive ? colors.warning : colors.success)}
                       >
                         {a.isActive ? 'Deactivate' : 'Activate'}
-                      </button>
-                      <button
-                        onClick={() => handleDelete(a)}
-                        disabled={actionId === a.id}
-                        style={smallBtn(colors.error)}
-                      >
-                        Delete
                       </button>
                     </div>
                   </td>
@@ -260,9 +260,9 @@ function AreaModal({
   };
 
   return (
-    <div style={modalOverlay} onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} style={modalCard}>
-        <h2 style={{ margin: 0, color: colors.textPrimary }}>
+    <div style={modalOverlay} onClick={() => { if (!saving) onClose(); }}>
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} style={modalCard} role="dialog" aria-modal="true" aria-labelledby="area-modal-title">
+        <h2 id="area-modal-title" style={{ margin: 0, color: colors.textPrimary }}>
           {isEdit ? 'Edit area' : 'New area'}
         </h2>
 
@@ -273,6 +273,9 @@ function AreaModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
+            maxLength={120}
+            autoFocus
+            disabled={saving}
             placeholder="e.g. Area A"
             style={inputStyle}
           />
@@ -299,7 +302,7 @@ function AreaModal({
           <button type="button" onClick={onClose} disabled={saving} style={cancelBtn}>
             Cancel
           </button>
-          <button type="submit" disabled={saving} style={primaryBtn}>
+          <button type="submit" disabled={saving || !name.trim()} style={primaryBtn}>
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create'}
           </button>
         </div>
