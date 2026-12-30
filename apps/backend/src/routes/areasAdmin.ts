@@ -188,7 +188,7 @@ areasAdminRouter.delete(
         where: { id: paramsParsed.data.id },
         include: {
           _count: {
-            select: { citizenProfiles: true, communityUpdates: true },
+            select: { citizenProfiles: true, communityUpdates: true, wasteBins: true },
           },
         },
       });
@@ -199,12 +199,12 @@ areasAdminRouter.delete(
         });
       }
 
-      if (area._count.citizenProfiles > 0 || area._count.communityUpdates > 0) {
+      if (area._count.citizenProfiles > 0 || area._count.communityUpdates > 0 || area._count.wasteBins > 0) {
         return res.status(409).json({
           success: false,
           error: {
             code: 'AREA_IN_USE',
-            message: `Cannot delete: area is linked to ${area._count.citizenProfiles} citizens and ${area._count.communityUpdates} community updates`,
+            message: `Cannot delete: area is linked to ${area._count.citizenProfiles} citizens and ${area._count.communityUpdates} community updates and ${area._count.wasteBins} registered bins`,
           },
         });
       }

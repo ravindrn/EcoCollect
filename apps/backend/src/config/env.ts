@@ -26,6 +26,14 @@ const schema = z.object({
 
   JWT_EXPIRES_IN: z.string().default('7d'),
 
+  // Optional until a public QR reporting website is configured.
+  PUBLIC_REPORT_BASE_URL: z.string().url().refine((value) => {
+    try {
+      const url = new URL(value);
+      return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash && url.pathname === "/";
+    } catch { return false; }
+  }, "Use an HTTP(S) origin without a path, credentials, query or fragment").optional(),
+
   // Waste Prediction AI configuration
   AI_SERVICE_BASE_URL: z
     .string()

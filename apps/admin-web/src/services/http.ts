@@ -35,10 +35,9 @@ export async function request<T>(
 ): Promise<T> {
   const url = `${env.apiBaseUrl}${path}`;
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  };
+  const isFormData = body instanceof FormData;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (!isFormData) headers['Content-Type'] = 'application/json';
 
   if (opts.auth) {
     const token = adminSession.getToken();
@@ -51,7 +50,7 @@ export async function request<T>(
   const res = await fetch(url, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: isFormData ? body : body ? JSON.stringify(body) : undefined,
   });
 
   const text = await res.text();

@@ -7,6 +7,8 @@ import { colors } from '../theme/colors';
 const pageTitles: Record<string, string> = {
   '/': 'Dashboard',
   '/complaints': 'Complaints',
+  '/smart-bins': 'Smart Bin Management',
+  '/areas': 'Area & Location Management',
   '/users': 'Users',
   '/routes': 'Routes',
   '/announcements': 'Announcements',
